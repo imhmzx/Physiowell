@@ -271,4 +271,19 @@ table.t td{padding:10px;border-bottom:1px solid var(--line)}
 .plan.hot{border-color:var(--brand);box-shadow:0 0 0 2px var(--edge)}
 .phone .scr .sheet{border-width:1px}
 .inp:focus{border-color:var(--brand)}
+.banner.crit{background:var(--crit-soft);color:var(--ink)}
+.loading-box{display:grid;place-items:center;min-height:60dvh;color:var(--mute);font-weight:600;text-align:center;gap:10px}
+.print-only{display:none}
+@media print{
+ body{background:#fff!important;color:#000!important;padding:0!important}
+ body::before,#root,#toast,#tip{display:none!important}
+ .print-only{display:block!important;padding:24px;font-family:var(--font)}
+ .ps-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0B7F74;padding-bottom:12px;margin-bottom:18px}
+ .ps-head h1{font-size:22px;margin:0;color:#12302C}
+ .ps-meta{font-size:13px;color:#4F6965;margin-top:4px}
+ .ps-grid{display:grid;grid-template-columns:1fr;gap:14px}
+ .ps-ex{display:grid;grid-template-columns:180px 1fr;gap:14px;align-items:center;border:1px solid #C9DCD7;border-radius:10px;padding:10px 12px;break-inside:avoid}
+ .ps-prec{margin-top:16px;padding:12px;border:1px solid #D9780F;background:#FCEBD3;border-radius:10px;font-size:13.5px}
+ .ps-foot{margin-top:18px;font-size:12px;color:#4F6965;border-top:1px solid #C9DCD7;padding-top:10px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
