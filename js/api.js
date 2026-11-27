@@ -455,6 +455,33 @@
         .single();
       if (error) throw new Error(friendlyError(error));
       return data;
+    },
+
+    async updatePatientPhone(clinicId, patientId, phone) {
+      const sb = assertClient();
+      const { error } = await sb
+        .from("patients")
+        .update({ phone: phone || "" })
+        .eq("id", patientId)
+        .eq("clinic_id", clinicId);
+      if (error) throw new Error(friendlyError(error));
+    },
+
+    async uploadHomePlanPdf(clinicId, patientId, filename, blob) {
+      const sb = assertClient();
+      const path = `${clinicId}/${patientId}/${filename}`;
+      const { error } = await sb.storage.from("home-plans").upload(path, blob, {
+        upsert: true,
+        contentType: "application/pdf"
+      });
+      if (error) throw new Error(friendlyError(error));
+      const { data: signed, error: sErr } = await sb.storage
+        .from("home-plans")
+        .createSignedUrl(path, 60 * 60 * 24 * 30); // 30-day download link for the patient
+      if (sErr || !signed || !signed.signedUrl) {
+        throw new Error(friendlyError(sErr) || "Could not create PDF link.");
+      }
+      return signed.signedUrl;
     }
   };
 })(window);

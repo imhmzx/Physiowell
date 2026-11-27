@@ -370,3 +370,32 @@ create policy "licences_read_own" on storage.objects
     bucket_id = 'licences'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- Private Storage Bucket for generated patient home-plan PDFs (shared via 30-day signed URLs)
+insert into storage.buckets (id, name, public)
+values ('home-plans', 'home-plans', false)
+on conflict (id) do nothing;
+
+drop policy if exists "home_plans_upload_clinic" on storage.objects;
+create policy "home_plans_upload_clinic" on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'home-plans'
+    and (storage.foldername(name))[1] = public.current_clinic_id()::text
+  );
+
+drop policy if exists "home_plans_update_clinic" on storage.objects;
+create policy "home_plans_update_clinic" on storage.objects
+  for update to authenticated
+  using (
+    bucket_id = 'home-plans'
+    and (storage.foldername(name))[1] = public.current_clinic_id()::text
+  );
+
+drop policy if exists "home_plans_read_clinic" on storage.objects;
+create policy "home_plans_read_clinic" on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'home-plans'
+    and (storage.foldername(name))[1] = public.current_clinic_id()::text
+  );

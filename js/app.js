@@ -369,18 +369,31 @@ function viewPatient(id){
  <div class="tabs" role="tablist">${tabs.map(t=>`<button class="tab ${UI.ptab===t[0]?'on':''}" data-act="ptab" data-v="${t[0]}" role="tab">${t[1]}</button>`).join('')}</div>${body}`);
 }
 
-function planText(p){
+function formatWaNumber(phone){
+ let n=String(phone||'').replace(/\D/g,'');
+ if(!n)return '';
+ if(n.startsWith('00'))n=n.slice(2);
+ else if(n.startsWith('0'))n='92'+n.slice(1);
+ else if(n.length===10&&n.startsWith('3'))n='92'+n;
+ return n;
+}
+function planText(p,pdfUrl){
  const u=curUser();const ex=p.plan.exercises;
  let t=`Hello ${p.name.split(' ')[0]}, here is your home exercise plan from ${u.clinic}:\n\n`;
  t+=ex.length?ex.map((e,i)=>`${i+1}. ${e.name}: ${e.sets} sets × ${e.reps} reps, ${e.freq.toLowerCase()}`).join('\n'):'(No exercises added yet)';
  if(p.plan.precautions)t+=`\n\nPrecautions: ${p.plan.precautions}`;
  if(p.next)t+=`\n\nNext visit: ${fmtL(p.next.date)}, ${tm(p.next.time)}`;
+ if(pdfUrl)t+=`\n\nDownload your illustrated PDF home plan:\n${pdfUrl}`;
  return t;
 }
-function waLink(p){let n=(p.phone||'').replace(/\D/g,'');if(n.startsWith('0'))n='92'+n.slice(1);return 'https://wa.me/'+n+'?text='+encodeURIComponent(planText(p))}
+function waLink(p,pdfUrl){
+ const n=formatWaNumber(p.phone);
+ return 'https://wa.me/'+n+'?text='+encodeURIComponent(planText(p,pdfUrl));
+}
 
 function planEditor(p){
  const ex=p.plan.exercises;
+ const waNum=formatWaNumber(p.phone);
  return `<div class="grid g2"><div class="panel"><h3>Exercises</h3>${ex.length?`<div class="list">${ex.map((e,i)=>`<div class="li exrow"><div class="hide-sm" style="width:178px;flex:none">${exFig(e.name)}</div><div class="tx"><b>${esc(e.name)}</b><span>${esc((EXV[e.name]||{}).cue||'')}</span></div>
   <label class="f" style="width:64px"><span class="sr">Sets</span><input class="inp" type="number" min="1" max="10" value="${e.sets}" data-ex="${i}" data-k="sets" data-p="${p.id}" aria-label="Sets for ${esc(e.name)}"></label>×
   <label class="f" style="width:64px"><span class="sr">Reps</span><input class="inp" type="number" min="1" max="50" value="${e.reps}" data-ex="${i}" data-k="reps" data-p="${p.id}" aria-label="Reps for ${esc(e.name)}"></label>
@@ -388,10 +401,16 @@ function planEditor(p){
   <button class="btn sm quiet" data-act="rmex" data-p="${p.id}" data-i="${i}" aria-label="Remove ${esc(e.name)}">Remove</button></div>`).join('')}</div>`:'<div class="empty">No exercises yet.</div>'}
   <div class="row" style="margin-top:12px"><label class="f sp"><span class="sr">Add exercise</span><select class="inp" id="addex">${LIB.filter(n=>!ex.some(e=>e.name===n)).map(n=>`<option>${n}</option>`).join('')}</select></label><button class="btn soft" data-act="addex" data-p="${p.id}">${ic('plus')}Add</button></div>
   <label class="f" style="margin-top:16px">Precautions<textarea class="inp" id="prec" data-prec="${p.id}">${esc(p.plan.precautions||'')}</textarea></label></div>
-  <div class="panel" style="align-self:start"><h3>Send or print for ${esc(p.name.split(' ')[0])}</h3><p class="mute" style="margin-bottom:12px">Send on WhatsApp, copy text, or print / save as PDF with diagrams.</p>
+  <div class="panel" style="align-self:start"><h3>Send PDF to ${esc(p.name.split(' ')[0])}</h3>
+  <label class="f" style="margin-bottom:12px">Patient WhatsApp number <small id="wa-status">${waNum?'Will open WhatsApp chat for +'+esc(waNum):'Enter patient number (e.g. 0300-1234567)'}</small><input class="inp" id="plan-phone" type="tel" placeholder="03xx-xxxxxxx" value="${esc(p.phone||'')}" data-pphone="${p.id}"></label>
   <div class="sheet" style="white-space:pre-wrap">${esc(planText(p))}</div>
-  <div class="row wrap" style="margin-top:12px"><a class="btn" href="${esc(waLink(p))}" target="_blank" rel="noopener" data-act="sent" data-p="${p.id}">${ic('chat')}Send on WhatsApp</a><button class="btn soft" data-act="printplan" data-p="${p.id}">${ic('print')}Print / PDF</button><button class="btn quiet" data-act="copyplan" data-p="${p.id}">${ic('copy')}Copy text</button></div>
+  <div class="row wrap" style="margin-top:12px">
+   <button class="btn" data-act="sendpdfwa" data-p="${p.id}" ${BUSY?'disabled':''}>${ic('chat')}${BUSY?'Preparing PDF…':'Send PDF on WhatsApp'}</button>
+   <button class="btn soft" data-act="downloadpdf" data-p="${p.id}">${ic('print')}Download PDF</button>
+   <button class="btn quiet" data-act="copyplan" data-p="${p.id}">${ic('copy')}Copy text</button>
+  </div>
   ${p.plan.sentOn?`<p class="mute" style="margin-top:10px;font-size:13px">Last sent ${esc(fmtL(p.plan.sentOn))}.</p>`:''}
+  <p class="mute" style="margin-top:8px;font-size:12.5px">Generates an illustrated PDF home plan and opens WhatsApp directly to the patient’s number.</p>
   </div></div>${suggest(p.id)}`;
 }
 
@@ -758,6 +777,61 @@ function queuePlanSave(p){
  planTimers[p.id]=setTimeout(()=>persistPlanNow(p),500);
 }
 
+const phoneTimers={};
+function queuePhoneSave(p){
+ saveDemo();
+ if(isDemo())return;
+ clearTimeout(phoneTimers[p.id]);
+ phoneTimers[p.id]=setTimeout(()=>{
+  API.updatePatientPhone(USER.clinicId,p.id,p.phone).catch(err=>toast(err.message||'Could not save phone'));
+ },500);
+}
+
+function downloadHomePlanPdf(p){
+ try{
+  const {doc,filename}=window.PWPdf.buildHomePlanPDF(p,curUser());
+  doc.save(filename);
+  toast('Downloaded '+filename);
+ }catch(err){
+  toast(err.message||'Could not generate PDF');
+ }
+}
+
+async function sendHomePlanPdfOnWhatsApp(p){
+ const waNum=formatWaNumber(p.phone);
+ if(!waNum){
+  toast('Enter the patient’s WhatsApp number first.');
+  const inp=$('#plan-phone');if(inp)inp.focus();
+  return;
+ }
+ const waWin=window.open('','_blank');
+ await withBusy(async()=>{
+  try{
+   const {doc,blob,filename}=window.PWPdf.buildHomePlanPDF(p,curUser());
+   let pdfUrl=null;
+   if(!isDemo()&&API.uploadHomePlanPdf){
+    try{
+     pdfUrl=await API.uploadHomePlanPdf(USER.clinicId,p.id,filename,blob);
+    }catch(_){
+     // Fallback to local PDF download if storage bucket isn't ready yet
+    }
+   }
+   if(!pdfUrl){
+    doc.save(filename);
+   }
+   p.plan.sentOn=TODAY();
+   await persistPlanNow(p);
+   const url=waLink(p,pdfUrl);
+   if(waWin&&!waWin.closed){waWin.location.href=url}
+   else{window.open(url,'_blank','noopener')}
+   toast(pdfUrl?'WhatsApp opened with direct PDF link for +'+waNum:'PDF downloaded & WhatsApp opened for +'+waNum);
+  }catch(err){
+   if(waWin&&!waWin.closed)waWin.close();
+   throw err;
+  }
+ });
+}
+
 function printHomePlan(p){
  const u=curUser(),ps=$('#print-sheet');
  if(!ps)return;
@@ -820,6 +894,8 @@ const ACT={
  async rmex(el){const p=getP(el.dataset.p);p.plan.exercises.splice(+el.dataset.i,1);await persistPlanNow(p);render()},
  async addex(el){const p=getP(el.dataset.p),s=$('#addex');if(!s||!s.value)return;p.plan.exercises.push({name:s.value,sets:3,reps:10,freq:'Daily'});await persistPlanNow(p);render()},
  sent(el){const p=getP(el.dataset.p);p.plan.sentOn=TODAY();persistPlanNow(p);setTimeout(render,50)},
+ sendpdfwa(el){const p=getP(el.dataset.p);if(p)sendHomePlanPdfOnWhatsApp(p)},
+ downloadpdf(el){const p=getP(el.dataset.p);if(p)downloadHomePlanPdf(p)},
  printplan(el){const p=getP(el.dataset.p);if(p)printHomePlan(p)},
  copyplan(el){copyText(planText(getP(el.dataset.p)),'Plan copied. Paste it into WhatsApp.')},
  async useplan(el){
@@ -871,6 +947,7 @@ document.addEventListener('input',e=>{
  if(t.dataset.q!==undefined){UI.q=t.value;if(base(route())!=='patients')location.hash='patients';else render();return}
  if(t.dataset.bind&&DRAFT){DRAFT[t.dataset.bind]=t.value;if(t.dataset.out){const o=document.getElementById(t.dataset.out);if(o)o.textContent=t.value+(t.dataset.suf||'')}}
  if(t.dataset.prec){const p=getP(t.dataset.prec);p.plan.precautions=t.value;queuePlanSave(p);const sh=$('.sheet');if(sh)sh.textContent=planText(p)}
+ if(t.dataset.pphone){const p=getP(t.dataset.pphone);if(p){p.phone=t.value.trim();queuePhoneSave(p);const n=formatWaNumber(p.phone);const st=$('#wa-status');if(st)st.textContent=n?'Will open WhatsApp chat for +'+n:'Enter patient number (e.g. 0300-1234567)'}}
  if(t.dataset.ex!==undefined&&t.dataset.p){const p=getP(t.dataset.p),ex=p.plan.exercises[+t.dataset.ex];const k=t.dataset.k;ex[k]=(k==='freq')?t.value:Math.max(1,+t.value||1);queuePlanSave(p);const sh=$('.sheet');if(sh)sh.textContent=planText(p)}
  if(t.dataset.resched){
   const p=getP(t.dataset.resched);
