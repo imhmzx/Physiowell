@@ -264,7 +264,14 @@ table.t td{padding:10px;border-bottom:1px solid var(--line)}
 .phone .hi{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:98px;height:4px;border-radius:3px;background:var(--ink)}
 .pnav{display:flex;justify-content:space-around;margin-top:auto;border-top:1px solid var(--line);padding:10px 6px 24px;color:var(--mute)}
 .pnav .on{color:var(--brand-ink)}
-@media (max-width:900px){.phone.side{display:none}}
+.phones-hint{display:none;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--mute)}
+@media (max-width:900px){
+ .phones{justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;gap:20px;padding:10px calc(50vw - 140px) 24px;margin:32px -16px 0;scrollbar-width:none}
+ .phones::-webkit-scrollbar{display:none}
+ .phone,.phone.mid{width:280px;scroll-snap-align:center}
+ .phone.mid .scr{min-height:524px}
+ .phones-hint{display:block}
+}
 .panel,.tile,.fcard,.plan,.modal,.sheet,.banner,.inp{border:1.5px solid var(--edge)}
 .side-nav{border-right:1.5px solid var(--edge)}
 .bnav{border-top:1.5px solid var(--edge)}
