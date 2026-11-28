@@ -84,8 +84,30 @@ const last=p=>p.sessions[p.sessions.length-1];
 const activeCount=()=>DATA&&DATA.patients?DATA.patients.filter(p=>p.status==='active').length:0;
 const needsAttention=p=>{if(p.status!=='active')return null;const s=p.sessions;if(s.length>=2&&s[s.length-1].pain>=s[s.length-2].pain)return 'Pain not improving';if(!p.next)return 'No next visit booked';if(p.next.date<TODAY())return 'Visit overdue';return null};
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)}
-const route=()=>(location.hash||'').replace(/^#/,'')||'home';
-const base=r=>r.split('-')[0];
+const USE_HIST=location.protocol!=='file:';
+const SECTIONS=['how','features','pricing','about','faq','problem'];
+function route(){
+ if(USE_HIST){
+  const p=location.pathname.replace(/^\/+|\/+$/g,'');
+  if(p&&p!=='index.html')return p;
+  const h=(location.hash||'').replace(/^#/,'');
+  if(h&&!h.includes('=')&&h!=='home')return h;
+  return 'home';
+ }
+ return (location.hash||'').replace(/^#/,'')||'home';
+}
+const base=r=>r.split('/')[0].split('-')[0];
+function navigate(r,replace){
+ const clean=(!r||r==='home')?'':String(r).replace(/^\/+/,'');
+ if(USE_HIST){
+  const url=clean?'/'+clean:'/';
+  if(replace)history.replaceState(null,'',url);
+  else if(location.pathname!==url||location.hash)history.pushState(null,'',url);
+  onRoute();
+ }else{
+  location.hash=clean||'home';
+ }
+}
 function upgradeLink(){
  const num=(CFG.SUPPORT_WHATSAPP||'923000000000').replace(/\D/g,'');
  const u=curUser();
@@ -146,7 +168,7 @@ function soapPage(p){
 }
 
 /* ---------- views: marketing & legal ---------- */
-function logo(){return `<a class="logo" href="#home" aria-label="Physiowell home"><i>P</i>Physiowell</a>`}
+function logo(){return `<a class="logo" href="/" aria-label="Physiowell home"><i>P</i>Physiowell</a>`}
 function soapTabs(on){return `<div class="soap" role="tablist" aria-label="SOAP sections">${[['S','sbg','Subjective'],['O','obg','Objective'],['A','abg','Assessment'],['P','pbg','Plan']].map(t=>`<button type="button" role="tab" class="${t[1]}${t[0]===on?' on':''}" data-act="demosoap" data-v="${t[0]}" aria-selected="${t[0]===on}" aria-label="${t[2]}">${t[0]}</button>`).join('')}</div>`}
 function soapBody(k,kind){
  if(kind==='card')return {S:'<b style="color:var(--s)">Subjective.</b> What the patient reports: pain, changes since last visit, function.',O:'<b style="color:var(--o)">Objective.</b> What you found: range of motion, strength, special tests.',A:'<b style="color:var(--a)">Assessment.</b> Your interpretation and progress toward the goal.',P:'<b style="color:var(--p)">Plan.</b> Treatment today, home exercises and the next visit.'}[k];
@@ -168,12 +190,12 @@ function phones(){
 
 function viewHome(){
  const u=curUser();
- return `<header class="nav"><div class="in">${logo()}<nav class="links" aria-label="Sections"><a href="#how">How it works</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#about">About</a><a href="#faq">FAQ</a></nav><div class="row" style="justify-self:end">${u?`<a class="btn" href="#dashboard">Open app ${ic('arrow')}</a>`:`<a class="btn quiet sm" href="#login">Log in</a><a class="btn sm" href="#signup">Start free</a>`}</div></div></header>
+ return `<header class="nav"><div class="in">${logo()}<nav class="links" aria-label="Sections"><a href="#how">How it works</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#about">About</a><a href="#faq">FAQ</a></nav><div class="row" style="justify-self:end">${u?`<a class="btn" href="/dashboard">Open app ${ic('arrow')}</a>`:`<a class="btn quiet sm" href="/login">Log in</a><a class="btn sm" href="/signup">Start free</a>`}</div></div></header>
  <section class="hero"><div class="in">
   <div class="eyebrow">For independent physiotherapists</div>
   <h1>Patient records that keep up with <em>your clinic</em>.</h1>
   <p class="lead">One place for SOAP notes, progress graphs and home exercise plans you can print or send on WhatsApp. Find a patient's history in seconds, not in a stack of registers.</p>
-  <div class="cta"><a class="btn lg" href="${u?'#dashboard':'#signup'}">${u?'Open your clinic':'Start free'} ${ic('arrow')}</a><button class="btn lg ghost" data-act="demo">Try the demo clinic</button></div>
+  <div class="cta"><a class="btn lg" href="${u?'/dashboard':'/signup'}">${u?'Open your clinic':'Start free'} ${ic('arrow')}</a><button class="btn lg ghost" data-act="demo">Try the demo clinic</button></div>
   <p class="note">Free for up to 10 active patients. Encrypted cloud storage with clinic-level access control.</p>
   ${phones()}</div></section>
  <section class="band alt" id="problem"><div class="in"><div class="eyebrow">The problem</div><h2>Most clinics still run on paper.</h2>
@@ -192,8 +214,8 @@ function viewHome(){
    <div class="fcard"><div class="vis"><span class="pill grey">Re-test flexion</span><span class="pill grey">Review exercises</span></div><h3>Next-session checklist</h3><p>Decide what to re-test before the patient leaves, and see it when they return.</p></div>
   </div></div></section>
  <section class="band" id="pricing"><div class="in"><div class="eyebrow">Pricing</div><h2>Start free. Pay when it earns its place.</h2><p class="sub">Simple clinic pricing in PKR, built for independent physiotherapists.</p>
-  <div class="plans"><div class="plan"><b>Free</b><div class="price">PKR 0</div><ul><li>${ic('check')}Up to 10 active patients</li><li>${ic('check')}Guided SOAP notes</li><li>${ic('check')}Patient timeline &amp; schedule</li></ul><a class="btn ghost" href="#signup">Start free</a></div>
-  <div class="plan hot"><b>Premium</b><div class="price">PKR 3,000 <small>/ month</small></div><ul><li>${ic('check')}Unlimited active patients</li><li>${ic('check')}Progress graphs for pain, range of motion, strength</li><li>${ic('check')}Home plans via WhatsApp &amp; PDF</li><li>${ic('check')}Next-session checklist</li></ul><a class="btn" href="#signup">Start free, upgrade later</a></div></div></div></section>
+  <div class="plans"><div class="plan"><b>Free</b><div class="price">PKR 0</div><ul><li>${ic('check')}Up to 10 active patients</li><li>${ic('check')}Guided SOAP notes</li><li>${ic('check')}Patient timeline &amp; schedule</li></ul><a class="btn ghost" href="/signup">Start free</a></div>
+  <div class="plan hot"><b>Premium</b><div class="price">PKR 3,000 <small>/ month</small></div><ul><li>${ic('check')}Unlimited active patients</li><li>${ic('check')}Progress graphs for pain, range of motion, strength</li><li>${ic('check')}Home plans via WhatsApp &amp; PDF</li><li>${ic('check')}Next-session checklist</li></ul><a class="btn" href="/signup">Start free, upgrade later</a></div></div></div></section>
  <section class="band alt" id="about"><div class="in"><div class="eyebrow">About us</div><h2>Built by students who asked clinicians first.</h2>
   <p class="sub">Physiowell started at Sukkur IBA University after surveying practising clinicians. What we heard shaped every screen: guided SOAP notes, progress graphs, home plans on WhatsApp, and no AI writing your clinical records.</p>
   <div class="team">${[['Ameer Hamza','AH'],['Ali Hamza','AH'],['Waseem Shareef','WS']].map(([n,i])=>`<div class="tm"><span class="av">${i}</span><b>${n}</b><small>Co-founder</small></div>`).join('')}</div>
@@ -206,12 +228,12 @@ function viewHome(){
   <details class="q"><summary>How is patient data protected?</summary><p>Data is transmitted over HTTPS, stored in PostgreSQL with Row-Level Security so each clinic can only access its own records, and licence files are stored in private encrypted buckets.</p></details>
   <details class="q"><summary>How do you check that users are real physiotherapists?</summary><p>You provide your registration number (PMDC / PPTA / provincial) and optional licence document at sign-up for manual verification.</p></details>
  </div></div></section>
- <footer class="foot"><div class="in">${logo()}<span>Physiotherapy done well.</span><span><a href="#privacy">Privacy Policy</a> · <a href="#terms">Terms of Service</a></span></div></footer>`;
+ <footer class="foot"><div class="in">${logo()}<span>Physiotherapy done well.</span><span><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></span></div></footer>`;
 }
 
 function viewLegal(kind){
  const isPriv=kind==='privacy';
- return `<header class="nav"><div class="in">${logo()}<span></span><div class="row" style="justify-self:end"><a class="btn quiet sm" href="#home">Back to home</a></div></div></header>
+ return `<header class="nav"><div class="in">${logo()}<span></span><div class="row" style="justify-self:end"><a class="btn quiet sm" href="/">Back to home</a></div></div></header>
  <main class="page" style="max-width:780px;margin:0 auto">
   <h1>${isPriv?'Privacy Policy':'Terms of Service'}</h1>
   <p class="mute" style="margin:8px 0 22px">Last updated: November 2026</p>
@@ -235,21 +257,21 @@ function authSide(t,p){return `<div class="side">${logo()}<div><h2>${t}</h2><p>$
 function viewLogin(){
  const e=UI.errors;
  return `<div class="auth">${authSide('Welcome back to your clinic.','Pick up where the last session ended: history, graphs and the next-visit checklist.')}
- <div class="main"><form data-form="login" novalidate><a class="logo logo-sm" href="#home"><i>P</i>Physiowell</a><h1>Log in</h1>
+ <div class="main"><form data-form="login" novalidate><a class="logo logo-sm" href="/"><i>P</i>Physiowell</a><h1>Log in</h1>
   ${UI.info?`<div class="banner info">${ic('shield')}<span>${esc(UI.info)}</span></div>`:''}
   <label class="f">Email<input class="inp" id="l-email" name="email" type="email" autocomplete="username" placeholder="you@clinic.pk" value="${esc(e.v_email||'')}">${e.email?`<span class="err">${esc(e.email)}</span>`:''}</label>
   <label class="f">Password<input class="inp" id="l-pass" name="password" type="password" autocomplete="current-password">${e.password?`<span class="err">${esc(e.password)}</span>`:''}</label>
   ${e.form?`<span class="err">${esc(e.form)}</span>`:''}
-  <div class="row"><a href="#forgot" style="font-size:13.5px;font-weight:600">Forgot password?</a></div>
+  <div class="row"><a href="/forgot" style="font-size:13.5px;font-weight:600">Forgot password?</a></div>
   <button class="btn lg" type="submit" ${BUSY?'disabled':''}>${BUSY?'Signing in…':'Log in'}</button>
   <button class="btn ghost" type="button" data-act="demo">Try the demo clinic (offline preview)</button>
-  <p class="mute" style="font-size:14px">New here? <a href="#signup">Create a free account</a></p></form></div></div>`;
+  <p class="mute" style="font-size:14px">New here? <a href="/signup">Create a free account</a></p></form></div></div>`;
 }
 
 function viewSignup(){
  const e=UI.errors,v=k=>esc(e['v_'+k]||'');
  return `<div class="auth">${authSide('Set up your clinic in two minutes.','Free for up to 10 active patients. Your registration number is reviewed before your account is marked verified.')}
- <div class="main"><form data-form="signup" novalidate><a class="logo logo-sm" href="#home"><i>P</i>Physiowell</a><h1>Create your account</h1>
+ <div class="main"><form data-form="signup" novalidate><a class="logo logo-sm" href="/"><i>P</i>Physiowell</a><h1>Create your account</h1>
   <div class="two"><label class="f">Your name<input class="inp" id="s-name" name="name" autocomplete="name" value="${v('name')}">${e.name?`<span class="err">${esc(e.name)}</span>`:''}</label>
   <label class="f">Clinic name<input class="inp" id="s-clinic" name="clinic" value="${v('clinic')}">${e.clinic?`<span class="err">${esc(e.clinic)}</span>`:''}</label></div>
   <div class="two"><label class="f">City<select class="inp" id="s-city" name="city"><option>Hyderabad</option><option>Karachi</option><option>Lahore</option><option>Islamabad</option><option>Sukkur</option><option>Other</option></select></label>
@@ -258,27 +280,27 @@ function viewSignup(){
   <div class="two"><label class="f">Password<small>At least 8 characters</small><input class="inp" id="s-pass" name="password" type="password" autocomplete="new-password">${e.password?`<span class="err">${esc(e.password)}</span>`:''}</label>
   <label class="f">Confirm password<small>&nbsp;</small><input class="inp" id="s-pass2" name="password2" type="password" autocomplete="new-password">${e.password2?`<span class="err">${esc(e.password2)}</span>`:''}</label></div>
   <label class="f">Licence or ID photo <small>Optional. Stored privately for verification.</small><input class="inp" id="s-file" name="file" type="file" accept="image/*,.pdf"></label>
-  <label class="chk"><input id="s-ok" name="ok" type="checkbox"><span>I am a practising physiotherapist and agree to the <a href="#terms" target="_blank">Terms</a> and <a href="#privacy" target="_blank">Privacy Policy</a>. ${e.ok?`<span class="err">${esc(e.ok)}</span>`:''}</span></label>
+  <label class="chk"><input id="s-ok" name="ok" type="checkbox"><span>I am a practising physiotherapist and agree to the <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>. ${e.ok?`<span class="err">${esc(e.ok)}</span>`:''}</span></label>
   ${e.form?`<span class="err">${esc(e.form)}</span>`:''}
   <button class="btn lg" type="submit" ${BUSY?'disabled':''}>${BUSY?'Creating account…':'Create account'}</button>
-  <p class="mute" style="font-size:14px">Already registered? <a href="#login">Log in</a></p></form></div></div>`;
+  <p class="mute" style="font-size:14px">Already registered? <a href="/login">Log in</a></p></form></div></div>`;
 }
 
 function viewForgot(){
  const e=UI.errors;
  return `<div class="auth">${authSide('Reset your password.','Enter your clinic email and we will send you a secure reset link.')}
- <div class="main"><form data-form="forgot" novalidate><a class="logo logo-sm" href="#home"><i>P</i>Physiowell</a><h1>Forgot password</h1>
+ <div class="main"><form data-form="forgot" novalidate><a class="logo logo-sm" href="/"><i>P</i>Physiowell</a><h1>Forgot password</h1>
   ${UI.info?`<div class="banner info">${ic('shield')}<span>${esc(UI.info)}</span></div>`:''}
   <label class="f">Email<input class="inp" name="email" type="email" autocomplete="username" value="${esc(e.v_email||'')}">${e.email?`<span class="err">${esc(e.email)}</span>`:''}</label>
   ${e.form?`<span class="err">${esc(e.form)}</span>`:''}
   <button class="btn lg" type="submit" ${BUSY?'disabled':''}>${BUSY?'Sending…':'Send reset link'}</button>
-  <p class="mute" style="font-size:14px"><a href="#login">Back to log in</a></p></form></div></div>`;
+  <p class="mute" style="font-size:14px"><a href="/login">Back to log in</a></p></form></div></div>`;
 }
 
 function viewReset(){
  const e=UI.errors;
  return `<div class="auth">${authSide('Choose a new password.','Use at least 8 characters for your clinic account.')}
- <div class="main"><form data-form="reset" novalidate><a class="logo logo-sm" href="#home"><i>P</i>Physiowell</a><h1>Set new password</h1>
+ <div class="main"><form data-form="reset" novalidate><a class="logo logo-sm" href="/"><i>P</i>Physiowell</a><h1>Set new password</h1>
   <label class="f">New password<input class="inp" name="password" type="password" autocomplete="new-password">${e.password?`<span class="err">${esc(e.password)}</span>`:''}</label>
   <label class="f">Confirm password<input class="inp" name="password2" type="password" autocomplete="new-password">${e.password2?`<span class="err">${esc(e.password2)}</span>`:''}</label>
   ${e.form?`<span class="err">${esc(e.form)}</span>`:''}
@@ -289,11 +311,11 @@ function viewReset(){
 const NAV=[['dashboard','Dashboard','dash'],['patients','Patients','users'],['schedule','Schedule','cal'],['plans','Home plans','plan'],['account','Account','user']];
 function shell(active,title,body){
  const u=curUser();
- const links=NAV.map(n=>`<a class="nl ${active===n[0]?'on':''}" href="#${n[0]}">${ic(n[2])}${n[1]}</a>`).join('');
- const bn=NAV.map(n=>`<a class="${active===n[0]?'on':''}" href="#${n[0]}">${ic(n[2])}${n[1].replace('Home plans','Plans')}</a>`).join('');
+ const links=NAV.map(n=>`<a class="nl ${active===n[0]?'on':''}" href="/${n[0]}">${ic(n[2])}${n[1]}</a>`).join('');
+ const bn=NAV.map(n=>`<a class="${active===n[0]?'on':''}" href="/${n[0]}">${ic(n[2])}${n[1].replace('Home plans','Plans')}</a>`).join('');
  return `<div class="shell"><aside class="side-nav" aria-label="Main">${logo()}${links}<div class="who"><div class="avatar" style="width:36px;height:36px;font-size:13px">${esc(initials(u.name))}</div><div style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.name)}</b><span class="mute" style="font-size:12px">${u.isDemo?'Demo preview':u.plan==='premium'?'Premium':'Free plan'}</span></div></div></aside>
- <div class="main"><div class="top"><div class="bar"><a class="logo logo-sm" href="#dashboard"><i>P</i></a><label class="srch"><span class="sr">Search patients</span>${ic('search')}<input class="inp" id="gsearch" data-q placeholder="Search patients" value="${esc(UI.q)}" autocomplete="off"></label><span class="sp"></span><button class="btn sm" data-act="addpatient">${ic('plus')}<span class="hide-sm">New patient</span></button></div></div>
- <main class="page" id="page">${u.isDemo?`<div class="banner warn" style="margin-bottom:16px"><span><b>Demo preview mode.</b> Changes stay only in this browser. <a href="#signup" data-act="logout">Create a real clinic account</a> to save to the cloud.</span></div>`:''}${body}</main></div></div><nav class="bnav" aria-label="Main">${bn}</nav>`;
+ <div class="main"><div class="top"><div class="bar"><a class="logo logo-sm" href="/dashboard"><i>P</i></a><label class="srch"><span class="sr">Search patients</span>${ic('search')}<input class="inp" id="gsearch" data-q placeholder="Search patients" value="${esc(UI.q)}" autocomplete="off"></label><span class="sp"></span><button class="btn sm" data-act="addpatient">${ic('plus')}<span class="hide-sm">New patient</span></button></div></div>
+ <main class="page" id="page">${u.isDemo?`<div class="banner warn" style="margin-bottom:16px"><span><b>Demo preview mode.</b> Changes stay only in this browser. <a href="/signup" data-act="logout">Create a real clinic account</a> to save to the cloud.</span></div>`:''}${body}</main></div></div><nav class="bnav" aria-label="Main">${bn}</nav>`;
 }
 
 function weeklySessions(){
@@ -346,7 +368,7 @@ function metricCfg(p,m){
 }
 
 function viewPatient(id){
- const p=getP(id);if(!p)return shell('patients','Patients','<div class="empty">Patient not found. <a href="#patients">Back to patients</a></div>');
+ const p=getP(id);if(!p)return shell('patients','Patients','<div class="empty">Patient not found. <a href="/patients">Back to patients</a></div>');
  const s=p.sessions,l=last(p),f=s[0],att=needsAttention(p);
  const tabs=[['timeline','Timeline'],['soap','SOAP'],['progress','Progress'],['plan','Home plan']];
  let body='';
@@ -363,7 +385,7 @@ function viewPatient(id){
   ${s.length>1?`<div class="row wrap" style="margin-top:14px"><span class="pill ${(UI.metric==='pain'?d<0:d>0)?'good':d===0?'grey':'warn'}">${c.name}: ${c.vals[0]}${c.unit} → ${c.vals[c.vals.length-1]}${c.unit} (${d>0?'+':''}${d})</span><span class="mute" style="font-size:13px">Hover a point for the session details.</span></div>`:''}</div>
   <div class="panel scroll" style="margin-top:16px"><h3>All measurements</h3><table class="t"><thead><tr><th>Session</th><th>Date</th><th>Pain</th><th>${esc(p.romLabel)}</th><th>Strength</th></tr></thead><tbody>${s.map(x=>`<tr><td>${x.n}</td><td>${esc(fmt(x.date))}</td><td class="num">${x.pain}/10</td><td class="num">${x.rom}°</td><td class="num">${x.mmt}/5</td></tr>`).join('')}</tbody></table></div>`;
  } else if(UI.ptab==='soap')body=soapPage(p);else body=planEditor(p);
- return shell('patients','Patients',`<div class="row" style="margin-bottom:14px"><a class="btn sm quiet" href="#patients">${ic('back')}Patients</a><span class="sp"></span><button class="btn sm quiet" data-act="editpatient" data-p="${p.id}">${ic('edit')}Edit patient</button></div>
+ return shell('patients','Patients',`<div class="row" style="margin-bottom:14px"><a class="btn sm quiet" href="/patients">${ic('back')}Patients</a><span class="sp"></span><button class="btn sm quiet" data-act="editpatient" data-p="${p.id}">${ic('edit')}Edit patient</button></div>
  <div class="head"><div class="avatar" style="width:56px;height:56px;font-size:19px">${esc(initials(p.name))}</div><div><h1>${esc(p.name)} ${p.sample?'<span class="pill grey" style="vertical-align:middle">Sample</span>':''}</h1><div class="mute">${esc(p.age)} y, ${esc(p.sex)} · ${esc(p.complaint)} ${att?`· <span style="color:var(--warn);font-weight:700">${esc(att)}</span>`:''}</div></div><span class="sp"></span><button class="btn" data-act="newsession" data-v="${p.id}">${ic('plus')}New session</button></div>
  <div class="grid g4" style="margin-bottom:16px"><div class="tile"><small>Sessions</small><b class="num">${s.length}</b></div><div class="tile"><small>Pain now</small><b class="num">${l?l.pain+'/10':'–'}</b><em>${f&&l&&s.length>1?'from '+f.pain+'/10 at start':''}</em></div><div class="tile"><small>${esc(p.romLabel)}</small><b class="num">${l?l.rom+'°':'–'}</b><em>target ${p.romTarget}°</em></div><div class="tile"><small>Goal progress</small><b class="num">${l?l.goal+'%':'–'}</b><div class="meter"><i style="width:${l?l.goal:0}%"></i></div></div></div>
  <div class="tabs" role="tablist">${tabs.map(t=>`<button class="tab ${UI.ptab===t[0]?'on':''}" data-act="ptab" data-v="${t[0]}" role="tab">${t[1]}</button>`).join('')}</div>${body}`);
@@ -448,7 +470,7 @@ function viewSession(id,editSessionId){
   <div class="field-row"><label class="f">Next visit<input class="inp" id="d-nd" type="date" value="${d.nextDate}" min="${TODAY()}" data-bind="nextDate"></label><label class="f">Time<input class="inp" id="d-nt" type="time" value="${d.nextTime}" data-bind="nextTime"></label></div>
   <label class="f">Review at next visit<small>One item per line. Leave the date empty for no next visit.</small><textarea class="inp" id="d-check" data-bind="check">${esc(d.check)}</textarea></label>`}`;
  const idx=T.findIndex(t=>t[0]===d.tab);
- return shell('patients','Patients',`<div class="row" style="margin-bottom:14px"><a class="btn sm quiet" href="#patient-${p.id}">${ic('back')}${esc(p.name)}</a></div>
+ return shell('patients','Patients',`<div class="row" style="margin-bottom:14px"><a class="btn sm quiet" href="/patient/${p.id}">${ic('back')}${esc(p.name)}</a></div>
  <div class="head"><div><h1>${editing?`Edit Session ${n}`:`Session ${n}`}</h1><div class="mute">${esc(p.name)} · ${esc(fmtL(editing?editing.date:TODAY()))}</div></div></div>
  <div class="panel" style="max-width:760px"><div class="stabs" role="tablist">${T.map(t=>`<button class="stab ${t[2]} ${d.tab===t[0]?'on':''}" data-act="stab" data-v="${t[0]}" role="tab"><span style="font-size:17px">${t[0]}</span><small>${t[1]}</small></button>`).join('')}</div>
  <div class="grid" style="gap:16px">${f}</div>
@@ -528,8 +550,8 @@ function modalHTML(){
 function render(){
  const r=route(),b=base(r),u=curUser();
  if(LOADING){root.innerHTML='<div class="loading-box"><div>Loading Physiowell…</div></div>';return}
- if(PRIV.includes(b)&&!u){location.hash='login';return}
- if((r==='login'||r==='signup'||r==='forgot')&&u){location.hash='dashboard';return}
+ if(PRIV.includes(b)&&!u){navigate('login',true);return}
+ if((r==='login'||r==='signup'||r==='forgot')&&u){navigate('dashboard',true);return}
  let h;
  if(r==='login')h=viewLogin();
  else if(r==='signup')h=viewSignup();
@@ -539,9 +561,9 @@ function render(){
  else if(PRIV.includes(b)){
   if(b==='dashboard')h=viewDashboard();
   else if(b==='patients')h=viewPatients();
-  else if(b==='patient')h=viewPatient(r.slice(8));
-  else if(b==='session')h=viewSession(r.slice(8),null);
-  else if(b==='editsession'){const parts=r.slice(12).split(':');h=viewSession(parts[0],parts[1])}
+  else if(b==='patient')h=viewPatient(r.startsWith('patient/')?r.slice(8):r.slice(8));
+  else if(b==='session')h=viewSession(r.startsWith('session/')?r.slice(8):r.slice(8),null);
+  else if(b==='editsession'){const rest=r.slice(12);const parts=rest.includes('/')?rest.split('/'):rest.split(':');h=viewSession(parts[0],parts[1])}
   else if(b==='schedule')h=viewSchedule();
   else if(b==='plans')h=viewPlans();
   else h=viewAccount();
@@ -555,7 +577,7 @@ function render(){
 let lastRoute=null;
 function onRoute(){
  const r=route();
- if(['how','features','pricing','about','faq','problem'].includes(r)){
+ if(SECTIONS.includes(r)){
   UI.errors={};render();const el=document.getElementById(r);if(el)el.scrollIntoView({block:'start'});lastRoute='home';return;
  }
  if(r!==lastRoute){
@@ -585,7 +607,7 @@ async function doLogin(f){
   const ws=await API.loadWorkspace();
   USER=ws.user;DATA={patients:ws.patients};
   UI.errors={};UI.info='';
-  location.hash='dashboard';
+  navigate('dashboard');
   toast('Welcome back, '+USER.name.split(' ')[0]);
  }catch(err){
   UI.errors={v_email:em,form:err.message||'Could not sign in.'};
@@ -608,11 +630,11 @@ async function doSignup(f){
   if(res.session){
    const ws=await API.loadWorkspace();
    USER=ws.user;DATA={patients:ws.patients};
-   location.hash='dashboard';
+   navigate('dashboard');
    toast('Account created. Your clinic is ready.');
   } else {
    UI.info='Account created! Please check your email to confirm your address, then log in.';
-   location.hash='login';
+   navigate('login');
   }
  }catch(err){
   e.form=err.message||'Could not create account.';
@@ -640,7 +662,7 @@ async function doReset(f){
  try{
   await API.updatePassword(p1);
   toast('Password updated.');
-  location.hash='dashboard';
+  navigate('dashboard');
  }catch(err){UI.errors={form:err.message}}
  finally{BUSY=false;render()}
 }
@@ -649,7 +671,7 @@ function demoLogin(){
  USER={id:'udemo',clinicId:'cdemo',name:'Demo Clinician',clinic:'Demo Physio Clinic',city:'Hyderabad',clinicPhone:'',email:'demo@physiowell.pk',reg:'DEMO-0000',verified:'verified',plan:'free',activeLimit:FREE_LIMIT,isDemo:true};
  DATA=S.get('pw_demo_data')||seed();
  saveDemo();
- location.hash='dashboard';
+ navigate('dashboard');
  toast('Signed in to the offline demo clinic');
 }
 
@@ -671,7 +693,7 @@ async function addPatient(f){
   DATA.patients.unshift(newP);saveDemo();
   UI.modal=null;UI.errors={};
   toast(name+' added. Record the first session.');
-  location.hash='patient-'+newP.id;
+  navigate('patient/'+newP.id);
  });
 }
 
@@ -702,7 +724,7 @@ async function saveSession(id){
    if(!isDemo())await API.updateSession(USER.clinicId,ses.id,patch);
    Object.assign(ses,patch);
    saveDemo();DRAFT=null;DRAFT_FOR=null;
-   toast('Session '+ses.n+' updated');UI.nextTab='soap';location.hash='patient-'+id;
+   toast('Session '+ses.n+' updated');UI.nextTab='soap';navigate('patient/'+id);
    return;
   }
   const n=p.sessions.length+1;
@@ -728,7 +750,7 @@ async function saveSession(id){
   p.plan.exercises=nextExercises;
   saveDemo();DRAFT=null;DRAFT_FOR=null;
   toast('Session '+n+' saved for '+p.name);
-  UI.nextTab='soap';location.hash='patient-'+id;
+  UI.nextTab='soap';navigate('patient/'+id);
  });
 }
 
@@ -846,7 +868,7 @@ function copyText(t,msg){const done=()=>toast(msg);
  const fb=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();ok?done():toast('Select the text and copy it manually.')};
  try{navigator.clipboard.writeText(t).then(done,fb)}catch(e){fb()}}
 
-function openPatient(id,tab){UI.nextTab=tab||null;location.hash='patient-'+id}
+function openPatient(id,tab){UI.nextTab=tab||null;navigate('patient/'+id)}
 
 const ACT={
  demo:demoLogin,
@@ -864,7 +886,7 @@ const ACT={
    if(!isDemo())await API.archivePatient(USER.clinicId,p.id);
    DATA.patients=DATA.patients.filter(x=>x.id!==p.id);
    saveDemo();UI.modal=null;UI.modalData=null;UI.confirm=null;
-   toast(p.name+' archived');location.hash='patients';
+   toast(p.name+' archived');navigate('patients');
   });
  },
  async confirm(el){
@@ -885,8 +907,8 @@ const ACT={
    p.next=null;saveDemo();toast('Visit cancelled');
   });
  },
- newsession(el){DRAFT_FOR=null;location.hash='session-'+el.dataset.v},
- editsession(el){DRAFT_FOR=null;location.hash='editsession-'+el.dataset.p+':'+el.dataset.s},
+ newsession(el){DRAFT_FOR=null;navigate('session/'+el.dataset.v)},
+ editsession(el){DRAFT_FOR=null;navigate('editsession/'+el.dataset.p+'/'+el.dataset.s)},
  stab(el){DRAFT.tab=el.dataset.v;render();window.scrollTo(0,0)},
  dtest(el){const v=el.dataset.v,a=DRAFT.tests,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);render()},
  dex(el){const v=el.dataset.v,a=DRAFT.ex,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);render()},
@@ -915,7 +937,7 @@ const ACT={
   const wasDemo=isDemo();
   if(!wasDemo&&API.isConfigured()){try{await API.signOut()}catch(_){}}
   USER=null;DATA=null;DRAFT=null;DRAFT_FOR=null;
-  location.hash='home';toast(wasDemo?'Exited demo':'Logged out');render();
+  navigate('home');toast(wasDemo?'Exited demo':'Logged out');
  }
 };
 
@@ -926,7 +948,18 @@ document.addEventListener('click',e=>{
   const a=el.dataset.act;if(a==='sent'){ACT.sent(el);return}
   if(ACT[a]){if(el.tagName==='A'&&a!=='sent')e.preventDefault();ACT[a](el,e);return}
  }
- if(go){const id=go.dataset.go;if(id.startsWith('patient-'))openPatient(id.slice(8),go.dataset.tab);else location.hash=id}
+ if(go){const id=go.dataset.go;if(id.startsWith('patient-'))openPatient(id.slice(8),go.dataset.tab);else navigate(id);return}
+ const a=e.target.closest('a[href]');
+ if(a&&!a.target&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){
+  const href=a.getAttribute('href');
+  if(href&&href.startsWith('#')){
+   const sec=href.slice(1);
+   if(SECTIONS.includes(sec)){e.preventDefault();if(route()!=='home')navigate('home');setTimeout(()=>{const t=document.getElementById(sec);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})},20);return}
+  }
+  if(href&&href.startsWith('/')&&!href.startsWith('//')){
+   e.preventDefault();navigate(href.slice(1)||'home');
+  }
+ }
 });
 
 document.addEventListener('submit',e=>{
@@ -944,7 +977,7 @@ document.addEventListener('submit',e=>{
 
 document.addEventListener('input',e=>{
  const t=e.target;
- if(t.dataset.q!==undefined){UI.q=t.value;if(base(route())!=='patients')location.hash='patients';else render();return}
+ if(t.dataset.q!==undefined){UI.q=t.value;if(base(route())!=='patients')navigate('patients');else render();return}
  if(t.dataset.bind&&DRAFT){DRAFT[t.dataset.bind]=t.value;if(t.dataset.out){const o=document.getElementById(t.dataset.out);if(o)o.textContent=t.value+(t.dataset.suf||'')}}
  if(t.dataset.prec){const p=getP(t.dataset.prec);p.plan.precautions=t.value;queuePlanSave(p);const sh=$('.sheet');if(sh)sh.textContent=planText(p)}
  if(t.dataset.pphone){const p=getP(t.dataset.pphone);if(p){p.phone=t.value.trim();queuePhoneSave(p);const n=formatWaNumber(p.phone);const st=$('#wa-status');if(st)st.textContent=n?'Will open WhatsApp chat for +'+n:'Enter patient number (e.g. 0300-1234567)'}}
@@ -978,6 +1011,7 @@ document.addEventListener('pointermove',e=>{
 });
 document.addEventListener('pointerleave',()=>tip.hidden=true,true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&UI.modal){UI.modal=null;render()}});
+window.addEventListener('popstate',onRoute);
 window.addEventListener('hashchange',onRoute);
 
 const hideCSS=document.createElement('style');hideCSS.textContent='@media(max-width:700px){.hide-sm{display:none!important}}';document.head.appendChild(hideCSS);
@@ -987,7 +1021,7 @@ async function init(){
  try{
   if(API&&API.isConfigured()){
    API.onAuthStateChange((event)=>{
-    if(event==='PASSWORD_RECOVERY'){location.hash='reset'}
+    if(event==='PASSWORD_RECOVERY'){navigate('reset')}
    });
    const sess=await API.getSession();
    if(sess){

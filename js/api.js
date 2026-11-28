@@ -92,7 +92,7 @@
         email,
         password,
         options: {
-          emailRedirectTo: window.location.origin + window.location.pathname + "#login",
+          emailRedirectTo: window.location.origin + "/login",
           data: {
             full_name: name,
             clinic_name: clinic,
@@ -134,7 +134,7 @@
     async sendPasswordReset(email) {
       const sb = assertClient();
       const { error } = await sb.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + window.location.pathname + "#reset"
+        redirectTo: window.location.origin + "/reset"
       });
       if (error) throw new Error(friendlyError(error));
     },
