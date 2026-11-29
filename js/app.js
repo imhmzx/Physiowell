@@ -215,7 +215,8 @@ function viewHome(){
   </div></div></section>
  <section class="band" id="pricing"><div class="in"><div class="eyebrow">Pricing</div><h2>Start free. Pay when it earns its place.</h2><p class="sub">Simple clinic pricing in PKR, built for independent physiotherapists.</p>
   <div class="plans"><div class="plan"><b>Free</b><div class="price">PKR 0</div><ul><li>${ic('check')}Up to 10 active patients</li><li>${ic('check')}Guided SOAP notes</li><li>${ic('check')}Patient timeline &amp; schedule</li></ul><a class="btn ghost" href="/signup">Start free</a></div>
-  <div class="plan hot"><b>Premium</b><div class="price">PKR 3,000 <small>/ month</small></div><ul><li>${ic('check')}Unlimited active patients</li><li>${ic('check')}Progress graphs for pain, range of motion, strength</li><li>${ic('check')}Home plans via WhatsApp &amp; PDF</li><li>${ic('check')}Next-session checklist</li></ul><a class="btn" href="/signup">Start free, upgrade later</a></div></div></div></section>
+  <div class="plan hot"><b>Premium</b><div class="price">PKR 3,000 <small>/ month</small></div><ul><li>${ic('check')}Unlimited active patients</li><li>${ic('check')}Progress graphs for pain, range of motion, strength</li><li>${ic('check')}Home plans via WhatsApp &amp; PDF</li><li>${ic('check')}Next-session checklist</li><li>${ic('check')}30-day money-back guarantee</li></ul><a class="btn" href="/signup">Start free, upgrade later</a></div></div>
+  <p class="src">30-day money-back guarantee on your first month of Premium. Cancel anytime — your clinic data always stays exportable.</p></div></section>
  <section class="band alt" id="about"><div class="in"><div class="eyebrow">About us</div><h2>Built by students who asked clinicians first.</h2>
   <p class="sub">Physiowell started at Sukkur IBA University after surveying practising clinicians. What we heard shaped every screen: guided SOAP notes, progress graphs, home plans on WhatsApp, and no AI writing your clinical records.</p>
   <div class="team">${[['Ameer Hamza','AH'],['Ali Hamza','AH'],['Waseem Shareef','WS']].map(([n,i])=>`<div class="tm"><span class="av">${i}</span><b>${n}</b><small>Co-founder</small></div>`).join('')}</div>
@@ -246,7 +247,7 @@ function viewLegal(kind){
    <p><b>1. Intended Users:</b> Physiowell is designed for qualified, practising physiotherapists and rehabilitation clinics.</p>
    <p><b>2. Clinical Responsibility:</b> Rule-based SOAP evaluations and suggested exercise templates support clinical judgement and do not replace professional medical diagnosis or treatment decisions.</p>
    <p><b>3. Account Verification:</b> Practitioners must provide accurate registration details. Unverified accounts may be restricted if registration details cannot be confirmed.</p>
-   <p><b>4. Plans:</b> The Free plan supports up to 10 active patients. Premium (PKR 3,000/month) unlocks unlimited active patients.</p>`}
+   <p><b>4. Plans &amp; Refund Policy:</b> The Free plan supports up to 10 active patients. Premium (PKR 3,000/month) unlocks unlimited active patients and includes a 30-day money-back guarantee on your first month. You may cancel anytime and export your clinic data.</p>`}
   </div>
  </main>`;
 }
