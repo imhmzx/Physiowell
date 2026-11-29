@@ -11,11 +11,9 @@
     SUPPORT_WHATSAPP: "923000000000", // Replace with your WhatsApp number (923xxxxxxxxx)
     PAYMENT_DETAILS: {
       amountPKR: 3000,
-      accountTitle: "Physiowell (Update in js/config.js)",
-      bankName: "Meezan Bank / HBL",
-      iban: "PK00MEZN0000000000000000",
-      jazzcash: "0300-0000000",
-      easypaisa: "0345-0000000"
+      accountTitle: "Physiowell",
+      easypaisa: "0345-0000000",
+      nayapay: "0300-0000000"
     }
   };
 })(window);

@@ -547,18 +547,17 @@ function modalHTML(){
    <div class="row"><span class="sp"></span><button class="btn quiet" type="button" data-act="closemodal">Cancel</button><button class="btn" type="submit" ${BUSY?'disabled':''}>${BUSY?'Saving…':'Save visit'}</button></div></form></div>`;
  }
  if(UI.modal==='upgrade'){
-  const pd=CFG.PAYMENT_DETAILS||{amountPKR:3000,accountTitle:'Physiowell',bankName:'Bank Transfer',iban:'',jazzcash:'',easypaisa:''};
+  const pd=CFG.PAYMENT_DETAILS||{amountPKR:3000,accountTitle:'Physiowell',easypaisa:'',nayapay:''};
   return `<div class="modal-bg" data-act="closemodal"><form class="modal" data-form="payment" novalidate role="dialog" aria-modal="true" aria-label="Upgrade to Premium"><h2>Upgrade to Premium · PKR ${esc(pd.amountPKR)}/mo</h2>
    <div class="sheet" style="padding:12px 14px;gap:8px">
     <div style="font-weight:700;font-size:13px">1. Send PKR ${esc(pd.amountPKR)} to any account below:</div>
-    <div class="row" style="font-size:13px"><span class="mute">Title</span><span class="sp"></span><b>${esc(pd.accountTitle)}</b></div>
-    ${pd.iban?`<div class="row" style="font-size:13px"><span class="mute">${esc(pd.bankName||'Bank')}</span><span class="sp"></span><span class="mono" style="font-size:12px">${esc(pd.iban)}</span><button type="button" class="btn sm quiet" data-act="copyval" data-v="${esc(pd.iban)}">Copy</button></div>`:''}
-    ${pd.jazzcash?`<div class="row" style="font-size:13px"><span class="mute">JazzCash</span><span class="sp"></span><span class="mono">${esc(pd.jazzcash)}</span><button type="button" class="btn sm quiet" data-act="copyval" data-v="${esc(pd.jazzcash)}">Copy</button></div>`:''}
+    <div class="row" style="font-size:13px"><span class="mute">Account Title</span><span class="sp"></span><b>${esc(pd.accountTitle)}</b></div>
     ${pd.easypaisa?`<div class="row" style="font-size:13px"><span class="mute">EasyPaisa</span><span class="sp"></span><span class="mono">${esc(pd.easypaisa)}</span><button type="button" class="btn sm quiet" data-act="copyval" data-v="${esc(pd.easypaisa)}">Copy</button></div>`:''}
+    ${pd.nayapay?`<div class="row" style="font-size:13px"><span class="mute">NayaPay</span><span class="sp"></span><span class="mono">${esc(pd.nayapay)}</span><button type="button" class="btn sm quiet" data-act="copyval" data-v="${esc(pd.nayapay)}">Copy</button></div>`:''}
    </div>
    <div style="font-weight:700;font-size:13.5px">2. Submit your payment proof for verification:</div>
    <div class="two">
-    <label class="f">Payment method<select class="inp" name="method"><option>JazzCash</option><option>EasyPaisa</option><option>Bank Transfer (IBAN)</option><option>SadaPay / NayaPay</option></select></label>
+    <label class="f">Payment method<select class="inp" name="method"><option>EasyPaisa</option><option>NayaPay</option><option>Raast / IBFT</option></select></label>
     <label class="f">Transaction ID (TID)<input class="inp" name="tid" placeholder="e.g. 0421983746" value="${esc(e.v_tid||'')}">${e.tid?`<span class="err">${esc(e.tid)}</span>`:''}</label>
    </div>
    <label class="f">Payment screenshot / receipt <small>Image or PDF (stored privately)</small><input class="inp" name="receipt" type="file" accept="image/*,.pdf">${e.receipt?`<span class="err">${esc(e.receipt)}</span>`:''}</label>
