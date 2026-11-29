@@ -502,7 +502,7 @@
         .insert({
           clinic_id: clinicId,
           user_id: userId,
-          amount_pkr: amountPKR || 3000,
+          amount_pkr: amountPKR || 2000,
           method,
           transaction_ref: transactionRef,
           receipt_path: receiptPath,

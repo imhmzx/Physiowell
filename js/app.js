@@ -111,7 +111,7 @@ function navigate(r,replace){
 function upgradeLink(){
  const num=(CFG.SUPPORT_WHATSAPP||'923000000000').replace(/\D/g,'');
  const u=curUser();
- const msg=`Hello Physiowell, I would like to upgrade my clinic (${u?u.clinic+' · '+u.email:''}) to the Premium plan (PKR 3,000/month).`;
+ const msg=`Hello Physiowell, I would like to upgrade my clinic (${u?u.clinic+' · '+u.email:''}) to the Premium plan (PKR 2,000/month).`;
  return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
 }
 
@@ -215,7 +215,7 @@ function viewHome(){
   </div></div></section>
  <section class="band" id="pricing"><div class="in"><div class="eyebrow">Pricing</div><h2>Start free. Pay when it earns its place.</h2><p class="sub">Simple clinic pricing in PKR, built for independent physiotherapists.</p>
   <div class="plans"><div class="plan"><b>Free</b><div class="price">PKR 0</div><ul><li>${ic('check')}Up to 10 active patients</li><li>${ic('check')}Guided SOAP notes</li><li>${ic('check')}Patient timeline &amp; schedule</li></ul><a class="btn ghost" href="/signup">Start free</a></div>
-  <div class="plan hot"><b>Premium</b><div class="price">PKR 3,000 <small>/ month</small></div><ul><li>${ic('check')}Unlimited active patients</li><li>${ic('check')}Progress graphs for pain, range of motion, strength</li><li>${ic('check')}Home plans via WhatsApp &amp; PDF</li><li>${ic('check')}Next-session checklist</li><li>${ic('check')}30-day money-back guarantee</li></ul><a class="btn" href="/signup">Start free, upgrade later</a></div></div>
+  <div class="plan hot"><b>Premium</b><div class="price">PKR 2,000 <small>/ month</small></div><ul><li>${ic('check')}Unlimited active patients</li><li>${ic('check')}Progress graphs for pain, range of motion, strength</li><li>${ic('check')}Home plans via WhatsApp &amp; PDF</li><li>${ic('check')}Next-session checklist</li><li>${ic('check')}30-day money-back guarantee</li></ul><a class="btn" href="/signup">Start free, upgrade later</a></div></div>
   <p class="src">30-day money-back guarantee on your first month of Premium. Cancel anytime — your clinic data always stays exportable.</p></div></section>
  <section class="band alt" id="about"><div class="in"><div class="eyebrow">About us</div><h2>Built by students who asked clinicians first.</h2>
   <p class="sub">Physiowell started at Sukkur IBA University after surveying practising clinicians. What we heard shaped every screen: guided SOAP notes, progress graphs, home plans on WhatsApp, and no AI writing your clinical records.</p>
@@ -247,7 +247,7 @@ function viewLegal(kind){
    <p><b>1. Intended Users:</b> Physiowell is designed for qualified, practising physiotherapists and rehabilitation clinics.</p>
    <p><b>2. Clinical Responsibility:</b> Rule-based SOAP evaluations and suggested exercise templates support clinical judgement and do not replace professional medical diagnosis or treatment decisions.</p>
    <p><b>3. Account Verification:</b> Practitioners must provide accurate registration details. Unverified accounts may be restricted if registration details cannot be confirmed.</p>
-   <p><b>4. Plans &amp; Refund Policy:</b> The Free plan supports up to 10 active patients. Premium (PKR 3,000/month) unlocks unlimited active patients and includes a 30-day money-back guarantee on your first month. You may cancel anytime and export your clinic data.</p>`}
+   <p><b>4. Plans &amp; Refund Policy:</b> The Free plan supports up to 10 active patients. Premium (PKR 2,000/month) unlocks unlimited active patients and includes a 30-day money-back guarantee on your first month. You may cancel anytime and export your clinic data.</p>`}
   </div>
  </main>`;
 }
@@ -510,11 +510,11 @@ function viewAccount(){
   </form>
   ${!u.isDemo?`<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"><label class="f">Licence / ID document <small>${u.licencePath?'Uploaded':'Not uploaded yet'}</small><input class="inp" id="acct-lic" type="file" accept="image/*,.pdf" data-act="uploadlic"></label></div>`:''}
  </div>
- <div class="panel"><h3>Plan &amp; Billing</h3><p class="mute" style="margin-bottom:12px">${u.plan==='premium'?'Premium: unlimited active patients, graphs, PDF &amp; WhatsApp plans.':`Free plan: ${activeCount()} of ${limit} active patients used. Upgrade to Premium for PKR ${(CFG.PAYMENT_DETAILS&&CFG.PAYMENT_DETAILS.amountPKR)||3000}/month (30-day money-back guarantee).`}</p>
+ <div class="panel"><h3>Plan &amp; Billing</h3><p class="mute" style="margin-bottom:12px">${u.plan==='premium'?'Premium: unlimited active patients, graphs, PDF &amp; WhatsApp plans.':`Free plan: ${activeCount()} of ${limit} active patients used. Upgrade to Premium for PKR ${(CFG.PAYMENT_DETAILS&&CFG.PAYMENT_DETAILS.amountPKR)||2000}/month (30-day money-back guarantee).`}</p>
   ${u.isDemo?`<div class="row wrap"><button class="btn ${u.plan==='free'?'':'quiet'}" data-act="setplan" data-v="free" ${u.plan==='free'?'disabled':''}>Free</button><button class="btn ${u.plan==='premium'?'':'quiet'}" data-act="setplan" data-v="premium" ${u.plan==='premium'?'disabled':''}>Premium (Demo)</button></div>`:
   u.plan==='premium'?`<span class="pill good">Premium Active</span>`:
   u.latestPayment&&u.latestPayment.status==='pending'?`<div class="banner info" style="margin-bottom:12px">${ic('shield')}<span><b>Payment under verification.</b> ${esc(u.latestPayment.method)} · Ref: <span class="mono">${esc(u.latestPayment.transaction_ref)}</span>. Your clinic will upgrade to Premium as soon as we verify the receipt.</span></div><div class="row wrap"><a class="btn sm soft" href="${esc(upgradeLink())}" target="_blank" rel="noopener">${ic('chat')}Notify on WhatsApp</a><button class="btn sm quiet" data-act="openupgrade">Submit another receipt</button></div>`:
-  `${u.latestPayment&&u.latestPayment.status==='rejected'?`<div class="banner crit" style="margin-bottom:12px"><span><b>Previous payment not verified.</b> ${esc(u.latestPayment.admin_note||'Please check the transaction reference and upload a clear receipt.')}</span></div>`:''}<button class="btn" data-act="openupgrade">Upgrade to Premium (PKR ${(CFG.PAYMENT_DETAILS&&CFG.PAYMENT_DETAILS.amountPKR)||3000}/mo)</button>`}
+  `${u.latestPayment&&u.latestPayment.status==='rejected'?`<div class="banner crit" style="margin-bottom:12px"><span><b>Previous payment not verified.</b> ${esc(u.latestPayment.admin_note||'Please check the transaction reference and upload a clear receipt.')}</span></div>`:''}<button class="btn" data-act="openupgrade">Upgrade to Premium (PKR ${(CFG.PAYMENT_DETAILS&&CFG.PAYMENT_DETAILS.amountPKR)||2000}/mo)</button>`}
  </div></div>
  <div class="grid"><div class="panel"><h3>Clinic data</h3><p class="mute" style="margin-bottom:12px">${u.isDemo?'Demo data is stored in this browser.':'Your records are stored securely in PostgreSQL.'}</p><div class="row wrap">
   <button class="btn quiet" data-act="copydata">${ic('copy')}Export data as JSON</button></div></div>
@@ -547,7 +547,7 @@ function modalHTML(){
    <div class="row"><span class="sp"></span><button class="btn quiet" type="button" data-act="closemodal">Cancel</button><button class="btn" type="submit" ${BUSY?'disabled':''}>${BUSY?'Saving…':'Save visit'}</button></div></form></div>`;
  }
  if(UI.modal==='upgrade'){
-  const pd=CFG.PAYMENT_DETAILS||{amountPKR:3000,accountTitle:'Physiowell',easypaisa:'',nayapay:''};
+  const pd=CFG.PAYMENT_DETAILS||{amountPKR:2000,accountTitle:'Physiowell',easypaisa:'',nayapay:''};
   return `<div class="modal-bg" data-act="closemodal"><form class="modal" data-form="payment" novalidate role="dialog" aria-modal="true" aria-label="Upgrade to Premium"><h2>Upgrade to Premium · PKR ${esc(pd.amountPKR)}/mo</h2>
    <div class="sheet" style="padding:12px 14px;gap:8px">
     <div style="font-weight:700;font-size:13px">1. Send PKR ${esc(pd.amountPKR)} to any account below:</div>
@@ -813,8 +813,8 @@ async function doSubmitPayment(f){
  if(!file)e.receipt='Attach your payment screenshot or receipt.';
  if(e.tid||e.receipt){UI.errors=e;render();return}
  await withBusy(async()=>{
-  const pd=CFG.PAYMENT_DETAILS||{amountPKR:3000};
-  const req=await API.submitPaymentRequest(USER.clinicId,USER.id,{method:f.method.value,transactionRef:tid,amountPKR:pd.amountPKR||3000,file});
+  const pd=CFG.PAYMENT_DETAILS||{amountPKR:2000};
+  const req=await API.submitPaymentRequest(USER.clinicId,USER.id,{method:f.method.value,transactionRef:tid,amountPKR:pd.amountPKR||2000,file});
   USER.latestPayment=req;
   UI.modal=null;UI.errors={};
   toast('Payment proof submitted! We will verify and activate Premium shortly.');
