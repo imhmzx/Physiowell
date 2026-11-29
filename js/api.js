@@ -160,11 +160,12 @@
       const clinic = profile.clinics;
       const clinicId = profile.clinic_id;
 
-      const [patRes, sesRes, appRes, planRes] = await Promise.all([
+      const [patRes, sesRes, appRes, planRes, payRes] = await Promise.all([
         sb.from("patients").select("*").eq("clinic_id", clinicId).neq("status", "archived").order("created_at", { ascending: false }),
         sb.from("sessions").select("*").eq("clinic_id", clinicId).order("n", { ascending: true }),
         sb.from("appointments").select("*").eq("clinic_id", clinicId).eq("status", "scheduled").order("date", { ascending: true }),
-        sb.from("home_plans").select("*").eq("clinic_id", clinicId)
+        sb.from("home_plans").select("*").eq("clinic_id", clinicId),
+        sb.from("payment_requests").select("*").eq("clinic_id", clinicId).order("created_at", { ascending: false }).limit(1)
       ]);
 
       if (patRes.error) throw new Error(friendlyError(patRes.error));
@@ -246,6 +247,7 @@
         plan: clinic.plan_tier,
         activeLimit: clinic.active_patient_limit || 10,
         role: profile.role,
+        latestPayment: (!payRes.error && payRes.data && payRes.data[0]) ? payRes.data[0] : null,
         isDemo: false
       };
 
@@ -482,6 +484,35 @@
         throw new Error(friendlyError(sErr) || "Could not create PDF link.");
       }
       return signed.signedUrl;
+    },
+
+    async submitPaymentRequest(clinicId, userId, { method, transactionRef, amountPKR, file }) {
+      const sb = assertClient();
+      if (!file) throw new Error("Please attach your payment screenshot or receipt.");
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const receiptPath = `${clinicId}/${Date.now()}_${safeName}`;
+      const { error: uErr } = await sb.storage.from("payments").upload(receiptPath, file, {
+        upsert: false,
+        contentType: file.type || "application/octet-stream"
+      });
+      if (uErr) throw new Error(friendlyError(uErr));
+
+      const { data, error } = await sb
+        .from("payment_requests")
+        .insert({
+          clinic_id: clinicId,
+          user_id: userId,
+          amount_pkr: amountPKR || 3000,
+          method,
+          transaction_ref: transactionRef,
+          receipt_path: receiptPath,
+          status: "pending"
+        })
+        .select()
+        .single();
+      if (error) throw new Error(friendlyError(error));
+      await logAudit(clinicId, "payment.submit", "payment_request", data.id, { method, transaction_ref: transactionRef });
+      return data;
     }
   };
 })(window);

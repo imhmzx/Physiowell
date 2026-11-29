@@ -399,3 +399,82 @@ create policy "home_plans_read_clinic" on storage.objects
     bucket_id = 'home-plans'
     and (storage.foldername(name))[1] = public.current_clinic_id()::text
   );
+
+-- 8. Payment Requests & Automatic Premium Verification
+create table if not exists public.payment_requests (
+  id uuid primary key default gen_random_uuid(),
+  clinic_id uuid not null references public.clinics(id) on delete cascade,
+  user_id uuid references auth.users(id) on delete set null,
+  amount_pkr integer not null default 3000,
+  method text not null,
+  transaction_ref text not null,
+  receipt_path text not null,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  admin_note text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_payment_requests_clinic on public.payment_requests(clinic_id, created_at desc);
+
+drop trigger if exists trg_payment_requests_updated on public.payment_requests;
+create trigger trg_payment_requests_updated before update on public.payment_requests
+  for each row execute function public.touch_updated_at();
+
+-- Auto-upgrade clinic to Premium when an admin marks a payment_request as 'approved'
+create or replace function public.handle_payment_approval()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.status = 'approved' and (old.status is distinct from 'approved') then
+    update public.clinics
+       set plan_tier = 'premium'
+     where id = new.clinic_id;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_payment_approved on public.payment_requests;
+create trigger trg_payment_approved
+  after update of status on public.payment_requests
+  for each row execute function public.handle_payment_approval();
+
+alter table public.payment_requests enable row level security;
+
+drop policy if exists "payment_requests_select_clinic" on public.payment_requests;
+create policy "payment_requests_select_clinic" on public.payment_requests
+  for select to authenticated
+  using (clinic_id = public.current_clinic_id());
+
+drop policy if exists "payment_requests_insert_clinic" on public.payment_requests;
+create policy "payment_requests_insert_clinic" on public.payment_requests
+  for insert to authenticated
+  with check (
+    clinic_id = public.current_clinic_id()
+    and status = 'pending'
+  );
+
+-- Private Storage Bucket for payment receipt screenshots
+insert into storage.buckets (id, name, public)
+values ('payments', 'payments', false)
+on conflict (id) do nothing;
+
+drop policy if exists "payments_upload_clinic" on storage.objects;
+create policy "payments_upload_clinic" on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'payments'
+    and (storage.foldername(name))[1] = public.current_clinic_id()::text
+  );
+
+drop policy if exists "payments_read_clinic" on storage.objects;
+create policy "payments_read_clinic" on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'payments'
+    and (storage.foldername(name))[1] = public.current_clinic_id()::text
+  );

@@ -510,9 +510,11 @@ function viewAccount(){
   </form>
   ${!u.isDemo?`<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"><label class="f">Licence / ID document <small>${u.licencePath?'Uploaded':'Not uploaded yet'}</small><input class="inp" id="acct-lic" type="file" accept="image/*,.pdf" data-act="uploadlic"></label></div>`:''}
  </div>
- <div class="panel"><h3>Plan</h3><p class="mute" style="margin-bottom:12px">${u.plan==='premium'?'Premium: unlimited active patients, graphs, PDF &amp; WhatsApp plans.':`Free plan: ${activeCount()} of ${limit} active patients used.`}</p>
+ <div class="panel"><h3>Plan &amp; Billing</h3><p class="mute" style="margin-bottom:12px">${u.plan==='premium'?'Premium: unlimited active patients, graphs, PDF &amp; WhatsApp plans.':`Free plan: ${activeCount()} of ${limit} active patients used. Upgrade to Premium for PKR ${(CFG.PAYMENT_DETAILS&&CFG.PAYMENT_DETAILS.amountPKR)||3000}/month (30-day money-back guarantee).`}</p>
   ${u.isDemo?`<div class="row wrap"><button class="btn ${u.plan==='free'?'':'quiet'}" data-act="setplan" data-v="free" ${u.plan==='free'?'disabled':''}>Free</button><button class="btn ${u.plan==='premium'?'':'quiet'}" data-act="setplan" data-v="premium" ${u.plan==='premium'?'disabled':''}>Premium (Demo)</button></div>`:
-  u.plan==='premium'?`<span class="pill good">Premium Active</span>`:`<a class="btn" href="${esc(upgradeLink())}" target="_blank" rel="noopener">${ic('chat')}Request Premium Upgrade (PKR 3,000/mo)</a>`}
+  u.plan==='premium'?`<span class="pill good">Premium Active</span>`:
+  u.latestPayment&&u.latestPayment.status==='pending'?`<div class="banner info" style="margin-bottom:12px">${ic('shield')}<span><b>Payment under verification.</b> ${esc(u.latestPayment.method)} · Ref: <span class="mono">${esc(u.latestPayment.transaction_ref)}</span>. Your clinic will upgrade to Premium as soon as we verify the receipt.</span></div><div class="row wrap"><a class="btn sm soft" href="${esc(upgradeLink())}" target="_blank" rel="noopener">${ic('chat')}Notify on WhatsApp</a><button class="btn sm quiet" data-act="openupgrade">Submit another receipt</button></div>`:
+  `${u.latestPayment&&u.latestPayment.status==='rejected'?`<div class="banner crit" style="margin-bottom:12px"><span><b>Previous payment not verified.</b> ${esc(u.latestPayment.admin_note||'Please check the transaction reference and upload a clear receipt.')}</span></div>`:''}<button class="btn" data-act="openupgrade">Upgrade to Premium (PKR ${(CFG.PAYMENT_DETAILS&&CFG.PAYMENT_DETAILS.amountPKR)||3000}/mo)</button>`}
  </div></div>
  <div class="grid"><div class="panel"><h3>Clinic data</h3><p class="mute" style="margin-bottom:12px">${u.isDemo?'Demo data is stored in this browser.':'Your records are stored securely in PostgreSQL.'}</p><div class="row wrap">
   <button class="btn quiet" data-act="copydata">${ic('copy')}Export data as JSON</button></div></div>
@@ -543,6 +545,25 @@ function modalHTML(){
    <div class="two"><label class="f">Date<input class="inp" name="date" type="date" value="${esc(nx.date)}" min="${TODAY()}" required></label><label class="f">Time<input class="inp" name="time" type="time" value="${esc(nx.time||'17:00')}"></label></div>
    <label class="f">Review checklist <small>One item per line</small><textarea class="inp" name="check">${esc(ck)}</textarea></label>
    <div class="row"><span class="sp"></span><button class="btn quiet" type="button" data-act="closemodal">Cancel</button><button class="btn" type="submit" ${BUSY?'disabled':''}>${BUSY?'Saving…':'Save visit'}</button></div></form></div>`;
+ }
+ if(UI.modal==='upgrade'){
+  const pd=CFG.PAYMENT_DETAILS||{amountPKR:3000,accountTitle:'Physiowell',bankName:'Bank Transfer',iban:'',jazzcash:'',easypaisa:''};
+  return `<div class="modal-bg" data-act="closemodal"><form class="modal" data-form="payment" novalidate role="dialog" aria-modal="true" aria-label="Upgrade to Premium"><h2>Upgrade to Premium · PKR ${esc(pd.amountPKR)}/mo</h2>
+   <div class="sheet" style="padding:12px 14px;gap:8px">
+    <div style="font-weight:700;font-size:13px">1. Send PKR ${esc(pd.amountPKR)} to any account below:</div>
+    <div class="row" style="font-size:13px"><span class="mute">Title</span><span class="sp"></span><b>${esc(pd.accountTitle)}</b></div>
+    ${pd.iban?`<div class="row" style="font-size:13px"><span class="mute">${esc(pd.bankName||'Bank')}</span><span class="sp"></span><span class="mono" style="font-size:12px">${esc(pd.iban)}</span><button type="button" class="btn sm quiet" data-act="copyval" data-v="${esc(pd.iban)}">Copy</button></div>`:''}
+    ${pd.jazzcash?`<div class="row" style="font-size:13px"><span class="mute">JazzCash</span><span class="sp"></span><span class="mono">${esc(pd.jazzcash)}</span><button type="button" class="btn sm quiet" data-act="copyval" data-v="${esc(pd.jazzcash)}">Copy</button></div>`:''}
+    ${pd.easypaisa?`<div class="row" style="font-size:13px"><span class="mute">EasyPaisa</span><span class="sp"></span><span class="mono">${esc(pd.easypaisa)}</span><button type="button" class="btn sm quiet" data-act="copyval" data-v="${esc(pd.easypaisa)}">Copy</button></div>`:''}
+   </div>
+   <div style="font-weight:700;font-size:13.5px">2. Submit your payment proof for verification:</div>
+   <div class="two">
+    <label class="f">Payment method<select class="inp" name="method"><option>JazzCash</option><option>EasyPaisa</option><option>Bank Transfer (IBAN)</option><option>SadaPay / NayaPay</option></select></label>
+    <label class="f">Transaction ID (TID)<input class="inp" name="tid" placeholder="e.g. 0421983746" value="${esc(e.v_tid||'')}">${e.tid?`<span class="err">${esc(e.tid)}</span>`:''}</label>
+   </div>
+   <label class="f">Payment screenshot / receipt <small>Image or PDF (stored privately)</small><input class="inp" name="receipt" type="file" accept="image/*,.pdf">${e.receipt?`<span class="err">${esc(e.receipt)}</span>`:''}</label>
+   <p class="mute" style="font-size:12.5px">Includes a 30-day money-back guarantee on your first month. Your clinic upgrades automatically once verified.</p>
+   <div class="row"><span class="sp"></span><button class="btn quiet" type="button" data-act="closemodal">Cancel</button><button class="btn" type="submit" ${BUSY?'disabled':''}>${BUSY?'Uploading…':'Submit for verification'}</button></div></form></div>`;
  }
  return '';
 }
@@ -785,6 +806,22 @@ async function saveProfileForm(f){
  });
 }
 
+async function doSubmitPayment(f){
+ if(isDemo())return;
+ const tid=f.tid.value.trim(),file=f.receipt.files&&f.receipt.files[0];
+ const e={v_tid:tid};
+ if(!tid)e.tid='Enter the transaction ID or reference number.';
+ if(!file)e.receipt='Attach your payment screenshot or receipt.';
+ if(e.tid||e.receipt){UI.errors=e;render();return}
+ await withBusy(async()=>{
+  const pd=CFG.PAYMENT_DETAILS||{amountPKR:3000};
+  const req=await API.submitPaymentRequest(USER.clinicId,USER.id,{method:f.method.value,transactionRef:tid,amountPKR:pd.amountPKR||3000,file});
+  USER.latestPayment=req;
+  UI.modal=null;UI.errors={};
+  toast('Payment proof submitted! We will verify and activate Premium shortly.');
+ });
+}
+
 async function persistPlanNow(p){
  saveDemo();
  if(!isDemo()){
@@ -876,6 +913,8 @@ const ACT={
  addpatient(){const limit=USER.activeLimit||FREE_LIMIT;if(USER.plan==='free'&&activeCount()>=limit){toast(`Free plan holds ${limit} active patients. Upgrade to Premium in Account.`);return}UI.modal='addpatient';UI.modalData=null;UI.errors={};render()},
  editpatient(el){UI.modal='editpatient';UI.modalData=el.dataset.p;UI.confirm=null;UI.errors={};render()},
  bookvisit(el){UI.modal='bookvisit';UI.modalData=el.dataset.p;UI.errors={};render()},
+ openupgrade(){UI.modal='upgrade';UI.modalData=null;UI.errors={};render()},
+ copyval(el){copyText(el.dataset.v||'','Copied to clipboard')},
  closemodal(el,e){if(el.classList.contains('modal-bg')&&e.target!==el)return;UI.modal=null;UI.modalData=null;UI.confirm=null;UI.errors={};render()},
  pfilter(el){UI.pfilter=el.dataset.v;render()},
  ptab(el){UI.ptab=el.dataset.v;render()},
@@ -974,6 +1013,7 @@ document.addEventListener('submit',e=>{
  else if(k==='editpatient')editPatient(f);
  else if(k==='bookvisit')saveVisitForm(f);
  else if(k==='profile')saveProfileForm(f);
+ else if(k==='payment')doSubmitPayment(f);
 });
 
 document.addEventListener('input',e=>{
