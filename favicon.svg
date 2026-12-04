@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="18" fill="#0B7F74"/>
-  <text x="32" y="45" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-size="38" font-weight="800" fill="#FFFFFF">P</text>
+  <rect width="64" height="64" rx="18" fill="#0B7C71"/>
+  <path d="M21.5 48.5V16.5H34C42.5 16.5 48 21.6 48 29C48 36.4 42.5 41.5 34 41.5H21.5" fill="none" stroke="#FFFFFF" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="28.5,33.5 33,29.5 36.2,31.6 40.8,25.5" fill="none" stroke="#B2EBE3" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="40.8" cy="25.5" r="2.3" fill="#B2EBE3"/>
 </svg>

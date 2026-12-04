@@ -168,7 +168,8 @@ function soapPage(p){
 }
 
 /* ---------- views: marketing & legal ---------- */
-function logo(){return `<a class="logo" href="/" aria-label="Physiowell home"><i>P</i>Physiowell</a>`}
+const LOGO_MARK='<img class="logo-mark" src="/favicon.svg" alt="" aria-hidden="true">';
+function logo(){return `<a class="logo" href="/" aria-label="Physiowell home">${LOGO_MARK}Physiowell</a>`}
 function soapTabs(on){return `<div class="soap" role="tablist" aria-label="SOAP sections">${[['S','sbg','Subjective'],['O','obg','Objective'],['A','abg','Assessment'],['P','pbg','Plan']].map(t=>`<button type="button" role="tab" class="${t[1]}${t[0]===on?' on':''}" data-act="demosoap" data-v="${t[0]}" aria-selected="${t[0]===on}" aria-label="${t[2]}">${t[0]}</button>`).join('')}</div>`}
 function soapBody(k,kind){
  if(kind==='card')return {S:'<b style="color:var(--s)">Subjective.</b> What the patient reports: pain, changes since last visit, function.',O:'<b style="color:var(--o)">Objective.</b> What you found: range of motion, strength, special tests.',A:'<b style="color:var(--a)">Assessment.</b> Your interpretation and progress toward the goal.',P:'<b style="color:var(--p)">Plan.</b> Treatment today, home exercises and the next visit.'}[k];
@@ -257,7 +258,7 @@ function authSide(t,p){return `<div class="side">${logo()}<div><h2>${t}</h2><p>$
 function viewLogin(){
  const e=UI.errors;
  return `<div class="auth">${authSide('Welcome back to your clinic.','Pick up where the last session ended: history, graphs and the next-visit checklist.')}
- <div class="main"><form data-form="login" novalidate><a class="logo logo-sm" href="/"><i>P</i>Physiowell</a><h1>Log in</h1>
+ <div class="main"><form data-form="login" novalidate><a class="logo logo-sm" href="/">${LOGO_MARK}Physiowell</a><h1>Log in</h1>
   ${UI.info?`<div class="banner info">${ic('shield')}<span>${esc(UI.info)}</span></div>`:''}
   <label class="f">Email<input class="inp" id="l-email" name="email" type="email" autocomplete="username" placeholder="you@clinic.pk" value="${esc(e.v_email||'')}">${e.email?`<span class="err">${esc(e.email)}</span>`:''}</label>
   <label class="f">Password<input class="inp" id="l-pass" name="password" type="password" autocomplete="current-password">${e.password?`<span class="err">${esc(e.password)}</span>`:''}</label>
@@ -271,7 +272,7 @@ function viewLogin(){
 function viewSignup(){
  const e=UI.errors,v=k=>esc(e['v_'+k]||'');
  return `<div class="auth">${authSide('Set up your clinic in two minutes.','Free for up to 10 active patients. Your registration number is reviewed before your account is marked verified.')}
- <div class="main"><form data-form="signup" novalidate><a class="logo logo-sm" href="/"><i>P</i>Physiowell</a><h1>Create your account</h1>
+ <div class="main"><form data-form="signup" novalidate><a class="logo logo-sm" href="/">${LOGO_MARK}Physiowell</a><h1>Create your account</h1>
   <div class="two"><label class="f">Your name<input class="inp" id="s-name" name="name" autocomplete="name" value="${v('name')}">${e.name?`<span class="err">${esc(e.name)}</span>`:''}</label>
   <label class="f">Clinic name<input class="inp" id="s-clinic" name="clinic" value="${v('clinic')}">${e.clinic?`<span class="err">${esc(e.clinic)}</span>`:''}</label></div>
   <div class="two"><label class="f">City<select class="inp" id="s-city" name="city"><option>Hyderabad</option><option>Karachi</option><option>Lahore</option><option>Islamabad</option><option>Sukkur</option><option>Other</option></select></label>
@@ -289,7 +290,7 @@ function viewSignup(){
 function viewForgot(){
  const e=UI.errors;
  return `<div class="auth">${authSide('Reset your password.','Enter your clinic email and we will send you a secure reset link.')}
- <div class="main"><form data-form="forgot" novalidate><a class="logo logo-sm" href="/"><i>P</i>Physiowell</a><h1>Forgot password</h1>
+ <div class="main"><form data-form="forgot" novalidate><a class="logo logo-sm" href="/">${LOGO_MARK}Physiowell</a><h1>Forgot password</h1>
   ${UI.info?`<div class="banner info">${ic('shield')}<span>${esc(UI.info)}</span></div>`:''}
   <label class="f">Email<input class="inp" name="email" type="email" autocomplete="username" value="${esc(e.v_email||'')}">${e.email?`<span class="err">${esc(e.email)}</span>`:''}</label>
   ${e.form?`<span class="err">${esc(e.form)}</span>`:''}
@@ -300,7 +301,7 @@ function viewForgot(){
 function viewReset(){
  const e=UI.errors;
  return `<div class="auth">${authSide('Choose a new password.','Use at least 8 characters for your clinic account.')}
- <div class="main"><form data-form="reset" novalidate><a class="logo logo-sm" href="/"><i>P</i>Physiowell</a><h1>Set new password</h1>
+ <div class="main"><form data-form="reset" novalidate><a class="logo logo-sm" href="/">${LOGO_MARK}Physiowell</a><h1>Set new password</h1>
   <label class="f">New password<input class="inp" name="password" type="password" autocomplete="new-password">${e.password?`<span class="err">${esc(e.password)}</span>`:''}</label>
   <label class="f">Confirm password<input class="inp" name="password2" type="password" autocomplete="new-password">${e.password2?`<span class="err">${esc(e.password2)}</span>`:''}</label>
   ${e.form?`<span class="err">${esc(e.form)}</span>`:''}
@@ -314,7 +315,7 @@ function shell(active,title,body){
  const links=NAV.map(n=>`<a class="nl ${active===n[0]?'on':''}" href="/${n[0]}">${ic(n[2])}${n[1]}</a>`).join('');
  const bn=NAV.map(n=>`<a class="${active===n[0]?'on':''}" href="/${n[0]}">${ic(n[2])}${n[1].replace('Home plans','Plans')}</a>`).join('');
  return `<div class="shell"><aside class="side-nav" aria-label="Main">${logo()}${links}<div class="who"><div class="avatar" style="width:36px;height:36px;font-size:13px">${esc(initials(u.name))}</div><div style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.name)}</b><span class="mute" style="font-size:12px">${u.isDemo?'Demo preview':u.plan==='premium'?'Premium':'Free plan'}</span></div></div></aside>
- <div class="main"><div class="top"><div class="bar"><a class="logo logo-sm" href="/dashboard"><i>P</i></a><label class="srch"><span class="sr">Search patients</span>${ic('search')}<input class="inp" id="gsearch" data-q placeholder="Search patients" value="${esc(UI.q)}" autocomplete="off"></label><span class="sp"></span><button class="btn sm" data-act="addpatient">${ic('plus')}<span class="hide-sm">New patient</span></button></div></div>
+ <div class="main"><div class="top"><div class="bar"><a class="logo logo-sm" href="/dashboard" aria-label="Physiowell dashboard">${LOGO_MARK}</a><label class="srch"><span class="sr">Search patients</span>${ic('search')}<input class="inp" id="gsearch" data-q placeholder="Search patients" value="${esc(UI.q)}" autocomplete="off"></label><span class="sp"></span><button class="btn sm" data-act="addpatient">${ic('plus')}<span class="hide-sm">New patient</span></button></div></div>
  <main class="page" id="page">${u.isDemo?`<div class="banner warn" style="margin-bottom:16px"><span><b>Demo preview mode.</b> Changes stay only in this browser. <a href="/signup" data-act="logout">Create a real clinic account</a> to save to the cloud.</span></div>`:''}${body}</main></div></div><nav class="bnav" aria-label="Main">${bn}</nav>`;
 }
 
