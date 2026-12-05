@@ -7,6 +7,7 @@ const CFG=window.PWConfig||{};
 const {esc,todayD,iso,addD,dstr,fmt,fmtL,tm,TODAY}=window.PWUtils;
 const {lineChart,barChart,spark}=window.PWCharts;
 const {LIB,EXV,PLANS,fig1,exFig}=window.PWExercises;
+const CLIN=window.PWClinical;
 const $=(s,r)=>(r||document).querySelector(s);
 const root=$('#root');
 
@@ -39,7 +40,7 @@ let DATA=null;
 let LOADING=true;
 let BUSY=false;
 const FREE_LIMIT=10;
-const UI={ptab:'timeline',metric:'pain',pfilter:'active',q:'',modal:null,modalData:null,confirm:null,errors:{},info:''};
+const UI={ptab:'timeline',asec:'context',pinterval:'7',metric:'pain',pfilter:'active',q:'',modal:null,modalData:null,confirm:null,errors:{},info:''};
 let DRAFT=null,DRAFT_FOR=null;
 const PRIV=['dashboard','patients','patient','session','editsession','schedule','plans','account'];
 
@@ -421,25 +422,28 @@ function assessmentPage(p){
 function viewPatient(id){
  const p=getP(id);if(!p)return shell('patients','Patients','<div class="empty">Patient not found. <a href="/patients">Back to patients</a></div>');
  const s=p.sessions,l=last(p),f=s[0],att=needsAttention(p);
+ const a=p.assessment||{};
+ const caseObj=CLIN.CASE_TYPES.find(c=>c.id===a.caseType);
  const tabs=[['timeline','Timeline'],['assessment','Assessment'],['soap','SOAP'],['progress','Progress'],['plan','Home plan']];
  let body='';
  if(UI.ptab==='timeline'){
-  body=`<div class="grid g2"><div class="panel"><h3>Session timeline</h3>${s.length?`<div class="tl">${s.slice().reverse().map(x=>`<div><div class="row wrap"><b>Session ${x.n}</b><span class="mute">${esc(fmtL(x.date))}</span><span class="pill grey">Pain ${x.pain}/10</span><span class="sp"></span><button class="btn sm quiet" data-act="editsession" data-p="${p.id}" data-s="${x.id}">${ic('edit')}Edit</button></div><div class="soapl"><div><b style="color:var(--s)">S</b>${esc(x.s)}</div><div><b style="color:var(--o)">O</b>${esc(x.o)}</div><div><b style="color:var(--a)">A</b>${esc(x.a)}</div><div><b style="color:var(--p)">P</b>${esc(x.p)}</div></div></div>`).join('')}</div>`:'<div class="empty">No sessions yet. Start the first with “New session”.</div>'}</div>
+  body=`<div class="grid g2"><div class="panel"><h3>Session timeline</h3>${s.length?`<div class="tl">${s.slice().reverse().map(x=>`<div><div class="row wrap"><b>Session ${x.n}</b><span class="mute">${esc(fmtL(x.date))}</span><span class="pill grey">Pain ${x.pain}/10</span><span class="sp"></span><button class="btn sm quiet" data-act="editsession" data-p="${p.id}" data-s="${x.id}">${ic('edit')}Edit</button></div><div class="soapl"><div><b style="color:var(--s)">S</b>${esc(x.s)}</div><div><b style="color:var(--o)">O</b>${esc(x.o)}</div><div><b style="color:var(--a)">A</b>${esc(x.a)}</div><div><b style="color:var(--p)">P</b>${esc(x.p)}</div>${(x.interventions&&x.interventions.length)||(x.modalities&&x.modalities.length)?`<div style="margin-top:4px">${(x.interventions||[]).map(i=>`<span class="pill" style="margin:2px 4px 2px 0">${esc(i)}</span>`).join('')}${(x.modalities||[]).map(m=>`<span class="pill grey" style="margin:2px 4px 2px 0">${esc(m)}</span>`).join('')}</div>`:''}</div></div>`).join('')}</div>`:'<div class="empty">No sessions yet. Start the first with “New session”.</div>'}</div>
   <div class="grid" style="align-content:start"><div class="panel"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Next visit</h3><span class="sp"></span><button class="btn sm soft" data-act="bookvisit" data-p="${p.id}">${p.next?'Edit visit':'Book visit'}</button></div>${p.next?`<div class="row" style="margin-bottom:10px"><div><b style="font-size:17px">${esc(fmtL(p.next.date))}, ${tm(p.next.time)}</b><div class="mute" style="font-size:13px">Session ${s.length+1}</div></div><span class="sp"></span><button class="btn sm ${p.next.confirmed?'soft':''}" data-act="confirm" data-v="${p.id}">${p.next.confirmed?'Confirmed':'Confirm'}</button></div>
    <h3 style="margin-top:14px">Review at this visit</h3>${p.next.checklist.length?p.next.checklist.map((c,i)=>`<label class="chk" style="margin-bottom:8px"><input type="checkbox" data-act="tick" data-p="${p.id}" data-i="${i}" ${c.done?'checked':''}><span>${esc(c.t)}</span></label>`).join(''):'<div class="mute" style="font-size:13px">No checklist items.</div>'}
    <div style="margin-top:10px"><button class="btn sm quiet" data-act="cancelvisit" data-p="${p.id}">Cancel visit</button></div>`:'<div class="empty" style="padding:10px 0">No visit booked.</div>'}</div>
-  <div class="panel"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Goals &amp; Details</h3><span class="sp"></span><button class="btn sm quiet" data-act="editpatient" data-p="${p.id}">${ic('edit')}Edit</button></div><div class="list"><div class="li"><span class="mute">Phone</span><span class="sp"></span><span class="mono">${esc(p.phone||'–')}</span></div><div class="li"><span class="mute">Onset</span><span class="sp"></span><b>${esc(p.onset||'–')}</b></div><div class="li"><span class="mute">Status</span><span class="sp"></span><b style="text-transform:capitalize">${esc(p.status)}</b></div><div class="li"><span class="mute">Consent</span><span class="sp"></span>${p.consentRecordedAt?'<span class="pill good">Recorded</span>':'<span class="pill warn">Not logged</span>'}</div>${p.shortTermGoals?`<div class="li" style="align-items:flex-start"><span class="mute">Short-term goals</span><span class="sp"></span><span style="text-align:right;max-width:65%">${esc(p.shortTermGoals)}</span></div>`:''}${p.longTermGoals?`<div class="li" style="align-items:flex-start"><span class="mute">Long-term goals</span><span class="sp"></span><span style="text-align:right;max-width:65%">${esc(p.longTermGoals)}</span></div>`:''}${p.medicalHistory?`<div class="li" style="align-items:flex-start"><span class="mute">History</span><span class="sp"></span><span style="text-align:right;max-width:65%">${esc(p.medicalHistory)}</span></div>`:''}</div></div></div></div>`;
+  <div class="panel"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Goals &amp; Details</h3><span class="sp"></span><button class="btn sm quiet" data-act="editpatient" data-p="${p.id}">${ic('edit')}Edit</button></div><div class="list"><div class="li"><span class="mute">Phone</span><span class="sp"></span><span class="mono">${esc(p.phone||'–')}</span></div><div class="li"><span class="mute">Case setting</span><span class="sp"></span><b>${esc(caseObj?caseObj.label:'OPD (Outpatient)')}</b></div>${a.region?`<div class="li"><span class="mute">Region</span><span class="sp"></span><b>${esc(a.region)}</b></div>`:''}<div class="li"><span class="mute">Onset</span><span class="sp"></span><b>${esc(p.onset||'–')}</b></div><div class="li"><span class="mute">Status</span><span class="sp"></span><b style="text-transform:capitalize">${esc(p.status)}</b></div><div class="li"><span class="mute">Consent</span><span class="sp"></span>${p.consentRecordedAt?'<span class="pill good">Recorded</span>':'<span class="pill warn">Not logged</span>'}</div>${p.shortTermGoals?`<div class="li" style="align-items:flex-start"><span class="mute">Short-term goals</span><span class="sp"></span><span style="text-align:right;max-width:65%">${esc(p.shortTermGoals)}</span></div>`:''}${p.longTermGoals?`<div class="li" style="align-items:flex-start"><span class="mute">Long-term goals</span><span class="sp"></span><span style="text-align:right;max-width:65%">${esc(p.longTermGoals)}</span></div>`:''}${p.medicalHistory?`<div class="li" style="align-items:flex-start"><span class="mute">History</span><span class="sp"></span><span style="text-align:right;max-width:65%">${esc(p.medicalHistory)}</span></div>`:''}</div></div></div></div>`;
  } else if(UI.ptab==='assessment'){
-  body=assessmentPage(p);
+  body=CLIN.renderAssessmentWorkspace(p,USER,UI.asec,BUSY);
  } else if(UI.ptab==='progress'){
   const c=metricCfg(p,UI.metric);const d=c.vals.length>1?c.vals[c.vals.length-1]-c.vals[0]:0;
-  body=`<div class="panel"><div class="row wrap" style="margin-bottom:12px"><div class="chips" role="tablist">${[['pain','Pain'],['rom','Range of motion'],['mmt','Strength']].map(m=>`<button class="chip ${UI.metric===m[0]?'on':''}" data-act="metric" data-v="${m[0]}">${m[1]}</button>`).join('')}</div><span class="sp"></span><span class="mute" style="font-size:13px">${c.note}</span></div>
+  body=`<div class="panel"><div class="row wrap" style="margin-bottom:12px"><div class="chips" role="tablist">${[['pain','Pain (NPRS)'],['rom','Range of motion'],['mmt','Strength']].map(m=>`<button class="chip ${UI.metric===m[0]?'on':''}" data-act="metric" data-v="${m[0]}">${m[1]}</button>`).join('')}</div><span class="sp"></span><span class="mute" style="font-size:13px">${c.note}</span></div>
   ${s.length?lineChart(c):'<div class="empty">Record a session to start the graph.</div>'}
   ${s.length>1?`<div class="row wrap" style="margin-top:14px"><span class="pill ${(UI.metric==='pain'?d<0:d>0)?'good':d===0?'grey':'warn'}">${c.name}: ${c.vals[0]}${c.unit} → ${c.vals[c.vals.length-1]}${c.unit} (${d>0?'+':''}${d})</span><span class="mute" style="font-size:13px">Hover a point for the session details.</span></div>`:''}</div>
+  ${CLIN.renderProgressComparison(p,UI.pinterval)}
   <div class="panel scroll" style="margin-top:16px"><h3>All measurements</h3><table class="t"><thead><tr><th>Session</th><th>Date</th><th>Pain</th><th>${esc(p.romLabel)}</th><th>Strength</th></tr></thead><tbody>${s.map(x=>`<tr><td>${x.n}</td><td>${esc(fmt(x.date))}</td><td class="num">${x.pain}/10</td><td class="num">${x.rom}°</td><td class="num">${x.mmt}/5</td></tr>`).join('')}</tbody></table></div>`;
  } else if(UI.ptab==='soap')body=soapPage(p);else body=planEditor(p);
  return shell('patients','Patients',`<div class="row" style="margin-bottom:14px"><a class="btn sm quiet" href="/patients">${ic('back')}Patients</a><span class="sp"></span><button class="btn sm quiet" data-act="editpatient" data-p="${p.id}">${ic('edit')}Edit patient</button></div>
- <div class="head"><div class="avatar" style="width:56px;height:56px;font-size:19px">${esc(initials(p.name))}</div><div><h1>${esc(p.name)} ${p.sample?'<span class="pill grey" style="vertical-align:middle">Sample</span>':''}</h1><div class="mute">${esc(p.age)} y, ${esc(p.sex)} · ${esc(p.complaint)} ${att?`· <span style="color:var(--warn);font-weight:700">${esc(att)}</span>`:''}</div></div><span class="sp"></span><button class="btn" data-act="newsession" data-v="${p.id}">${ic('plus')}New session</button></div>
+ <div class="head"><div class="avatar" style="width:56px;height:56px;font-size:19px">${esc(initials(p.name))}</div><div><h1>${esc(p.name)} ${caseObj?`<span class="pill grey" style="vertical-align:middle">${esc(caseObj.label.split(' ')[0])}</span>`:''} ${p.sample?'<span class="pill grey" style="vertical-align:middle">Sample</span>':''}</h1><div class="mute">${esc(p.age)} y, ${esc(p.sex)} · ${esc(p.complaint)} ${att?`· <span style="color:var(--warn);font-weight:700">${esc(att)}</span>`:''}</div></div><span class="sp"></span><button class="btn" data-act="newsession" data-v="${p.id}">${ic('plus')}New session</button></div>
  <div class="grid g4" style="margin-bottom:16px"><div class="tile"><small>Sessions</small><b class="num">${s.length}</b></div><div class="tile"><small>Pain now</small><b class="num">${l?l.pain+'/10':'–'}</b><em>${f&&l&&s.length>1?'from '+f.pain+'/10 at start':''}</em></div><div class="tile"><small>${esc(p.romLabel)}</small><b class="num">${l?l.rom+'°':'–'}</b><em>goal ${p.romTarget}°</em></div><div class="tile"><small>Goal progress</small><b class="num">${l?l.goal+'%':'–'}</b><div class="meter"><i style="width:${l?l.goal:0}%"></i></div></div></div>
  <div class="tabs" role="tablist">${tabs.map(t=>`<button class="tab ${UI.ptab===t[0]?'on':''}" data-act="ptab" data-v="${t[0]}" role="tab">${t[1]}</button>`).join('')}</div>${body}`);
 }
@@ -495,10 +499,10 @@ function viewSession(id,editSessionId){
  const key=editSessionId?id+':'+editSessionId:id;
  if(DRAFT_FOR!==key){
   if(editing){
-   DRAFT={editId:editing.id,tab:'S',pain:editing.pain,rom:editing.rom,mmt:editing.mmt,goal:editing.goal,s:editing.s,o:editing.o,a:editing.a,p:editing.p,tests:(editing.tests||[]).slice(),ex:p.plan.exercises.map(e=>e.name),status:p.status,nextDate:'',nextTime:'17:00',check:''};
+   DRAFT={editId:editing.id,tab:'S',pain:editing.pain,rom:editing.rom,mmt:editing.mmt,goal:editing.goal,s:editing.s,o:editing.o,a:editing.a,p:editing.p,tests:(editing.tests||[]).slice(),interventions:(editing.interventions||[]).slice(),modalities:(editing.modalities||[]).slice(),ex:p.plan.exercises.map(e=>e.name),status:p.status,nextDate:'',nextTime:'17:00',check:''};
   } else {
    const l=last(p)||{pain:5,rom:Math.round(p.romTarget/2),mmt:3,goal:0};
-   DRAFT={editId:null,tab:'S',pain:l.pain,rom:l.rom,mmt:l.mmt,goal:l.goal,s:'',o:'',a:'',p:'',tests:[],ex:p.plan.exercises.map(e=>e.name),status:p.status,nextDate:dstr(7),nextTime:'17:00',check:'Re-test '+p.romLabel.toLowerCase()+'\nReview home exercise compliance'};
+   DRAFT={editId:null,tab:'S',pain:l.pain,rom:l.rom,mmt:l.mmt,goal:l.goal,s:'',o:'',a:'',p:'',tests:[],interventions:[],modalities:[],ex:p.plan.exercises.map(e=>e.name),status:p.status,nextDate:dstr(7),nextTime:'17:00',check:'Re-test '+p.romLabel.toLowerCase()+'\nReview home exercise compliance'};
   }
   DRAFT_FOR=key;
  }
@@ -517,11 +521,22 @@ function viewSession(id,editSessionId){
   <label class="f">Assessment<textarea class="inp" id="d-a" data-bind="a" placeholder="e.g. Mechanical low back pain improving. Flexion regained.">${esc(d.a)}</textarea></label>
   <label class="f">Progress toward the goal: <b class="num" id="v-goal">${d.goal}%</b><input class="range" type="range" min="0" max="100" step="5" value="${d.goal}" data-bind="goal" data-out="v-goal" data-suf="%" aria-label="Goal progress"></label>
   ${editing?'':`<label class="f">Case status<select class="inp" id="d-status" data-bind="status"><option value="active" ${d.status==='active'?'selected':''}>Active</option><option value="resolved" ${d.status==='resolved'?'selected':''}>Resolved, discharge</option></select></label>`}`;
- if(d.tab==='P')f=`<h3 style="color:var(--p)">What happens next</h3>
-  <label class="f">Treatment today<textarea class="inp" id="d-p" data-bind="p" placeholder="e.g. Core stability progression, soft-tissue release">${esc(d.p)}</textarea></label>
-  ${editing?'':`<div class="f"><span style="font-weight:600;font-size:13.5px">Home exercises</span><div class="chips" style="margin-top:6px">${LIB.map(t=>`<button type="button" class="chip ${d.ex.includes(t)?'on':''}" data-act="dex" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
+ if(d.tab==='P'){
+  const cl=(USER&&USER.customLists)||{};
+  const allInt=CLIN.mergeList(CLIN.INTERVENTIONS,cl.interventions);
+  const allMod=CLIN.mergeList(CLIN.MODALITIES,cl.modalities);
+  const isHomeVisit=p.assessment&&p.assessment.caseType==='home';
+  f=`<h3 style="color:var(--p)">1. Treatment delivered in this session</h3>
+  <div class="f"><span style="font-weight:600;font-size:13.5px">Interventions <small>(tap all delivered)</small></span><div class="chips" style="margin-top:6px">${allInt.map(t=>`<button type="button" class="chip ${d.interventions.includes(t)?'on':''}" data-act="dint" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
+  <div class="row"><input class="inp" id="cust-int" placeholder="Add custom intervention..."><button type="button" class="btn sm soft" data-act="addcustom" data-p="${p.id}" data-kind="intervention">+ Add</button></div>
+  <div class="f"><span style="font-weight:600;font-size:13.5px">Modalities &amp; equipment used <small>(tap all used)</small></span><div class="chips" style="margin-top:6px">${allMod.map(t=>`<button type="button" class="chip ${d.modalities.includes(t)?'on':''}" data-act="dmod" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
+  <div class="row"><input class="inp" id="cust-mod" placeholder="Add custom modality / equipment..."><button type="button" class="btn sm soft" data-act="addcustom" data-p="${p.id}" data-kind="modality">+ Add</button></div>
+  <label class="f">Session treatment notes <small>Optional${isHomeVisit?' · include caregiver instructions':''}</small><textarea class="inp" id="d-p" data-bind="p" placeholder="e.g. Core stability progression, soft-tissue release">${esc(d.p)}</textarea></label>
+  ${editing?'':`<h3 style="color:var(--p);margin-top:6px">2. Treatment recommended for home</h3>
+  <div class="f"><span style="font-weight:600;font-size:13.5px">Home exercises <small>(tap to assign)</small></span><div class="chips" style="margin-top:6px">${LIB.map(t=>`<button type="button" class="chip ${d.ex.includes(t)?'on':''}" data-act="dex" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
   <div class="field-row"><label class="f">Next visit<input class="inp" id="d-nd" type="date" value="${d.nextDate}" min="${TODAY()}" data-bind="nextDate"></label><label class="f">Time<input class="inp" id="d-nt" type="time" value="${d.nextTime}" data-bind="nextTime"></label></div>
   <label class="f">Review at next visit<small>One item per line. Leave the date empty for no next visit.</small><textarea class="inp" id="d-check" data-bind="check">${esc(d.check)}</textarea></label>`}`;
+ }
  const idx=T.findIndex(t=>t[0]===d.tab);
  return shell('patients','Patients',`<div class="row" style="margin-bottom:14px"><a class="btn sm quiet" href="/patient/${p.id}">${ic('back')}${esc(p.name)}</a></div>
  <div class="head"><div><h1>${editing?`Edit Session ${n}`:`Session ${n}`}</h1><div class="mute">${esc(p.name)} · ${esc(fmtL(editing?editing.date:TODAY()))}</div></div></div>
@@ -794,7 +809,7 @@ async function saveSession(id){
  await withBusy(async()=>{
   if(d.editId){
    const ses=p.sessions.find(x=>x.id===d.editId);
-   const patch={pain:+d.pain,rom:+d.rom,mmt:+d.mmt,tests:d.tests.slice(),goal:+d.goal,s:d.s.trim()||'No subjective note.',o:d.o.trim()||'Not recorded.',a:d.a.trim()||'Not recorded.',p:d.p.trim()||'Not recorded.'};
+   const patch={pain:+d.pain,rom:+d.rom,mmt:+d.mmt,tests:d.tests.slice(),interventions:(d.interventions||[]).slice(),modalities:(d.modalities||[]).slice(),goal:+d.goal,s:d.s.trim()||'No subjective note.',o:d.o.trim()||'Not recorded.',a:d.a.trim()||'Not recorded.',p:d.p.trim()||'Not recorded.'};
    if(!isDemo())await API.updateSession(USER.clinicId,ses.id,patch);
    Object.assign(ses,patch);
    saveDemo();DRAFT=null;DRAFT_FOR=null;
@@ -802,7 +817,8 @@ async function saveSession(id){
    return;
   }
   const n=p.sessions.length+1;
-  const sesData={n,date:TODAY(),pain:+d.pain,rom:+d.rom,mmt:+d.mmt,tests:d.tests.slice(),goal:+d.goal,s:d.s.trim()||'No subjective note.',o:(d.o.trim()||'')+(d.o.trim()?' ':'')+`${p.romLabel} ${d.rom}° (target ${p.romTarget}°). Strength ${d.mmt}/5.${d.tests.length?' Tests: '+d.tests.join(', ')+'.':''}`,a:d.a.trim()||'Not recorded.',p:d.p.trim()||'Not recorded.'};
+  const planSummary=d.p.trim()||((d.interventions||[]).concat(d.modalities||[]).join(', ')||'Not recorded.');
+  const sesData={n,date:TODAY(),pain:+d.pain,rom:+d.rom,mmt:+d.mmt,tests:d.tests.slice(),interventions:(d.interventions||[]).slice(),modalities:(d.modalities||[]).slice(),goal:+d.goal,s:d.s.trim()||'No subjective note.',o:(d.o.trim()||'')+(d.o.trim()?' ':'')+`${p.romLabel} ${d.rom}° (goal ${p.romTarget}°). Strength ${d.mmt}/5.${d.tests.length?' Tests: '+d.tests.join(', ')+'.':''}`,a:d.a.trim()||'Not recorded.',p:planSummary};
   const old=Object.fromEntries(p.plan.exercises.map(e=>[e.name,e]));
   const nextExercises=d.ex.map(nm=>old[nm]||{name:nm,sets:3,reps:10,freq:'Daily'});
   const items=d.check.split('\n').map(x=>x.trim()).filter(Boolean);
@@ -858,34 +874,95 @@ async function saveProfileForm(f){
  });
 }
 
-async function saveAssessmentForm(f){
+async function persistAssessment(p,msg){
+ saveDemo();
+ if(!isDemo()){
+  await API.savePatientAssessment(USER.clinicId,p.id,{
+   shortTermGoals:p.shortTermGoals||'',
+   longTermGoals:p.longTermGoals||'',
+   assessment:p.assessment||{}
+  });
+ }
+ if(msg)toast(msg);
+}
+
+async function addGoalForm(f){
  const p=getP(f.dataset.p);if(!p)return;
- const shortTermGoals=f.shortTermGoals.value.trim();
- const longTermGoals=f.longTermGoals.value.trim();
- const prevMsk=(p.assessment&&Array.isArray(p.assessment.mskTests))?p.assessment.mskTests:[];
- const assessment={
-  gcs:f.gcs.value,
-  asia:f.asia.value,
-  hoehnYahr:f.hoehnYahr.value,
-  neuroNotes:f.neuroNotes.value.trim(),
-  mmtSummary:f.mmtSummary.value.trim(),
-  dermatomesStatus:f.dermatomesStatus.value,
-  dermatomesNotes:f.dermatomesNotes.value.trim(),
-  myotomesStatus:f.myotomesStatus.value,
-  myotomesNotes:f.myotomesNotes.value.trim(),
-  mskTests:prevMsk.slice(),
-  mskNotes:f.mskNotes.value.trim(),
-  specialTests:f.specialTests.value.trim(),
-  radiographicData:f.radiographicData.value.trim()
- };
- await withBusy(async()=>{
-  if(!isDemo())await API.savePatientAssessment(USER.clinicId,p.id,{shortTermGoals,longTermGoals,assessment});
-  p.shortTermGoals=shortTermGoals;
-  p.longTermGoals=longTermGoals;
-  p.assessment=assessment;
-  saveDemo();
-  toast('Clinical assessment & goals saved');
+ const measure=f.measure.value.trim();
+ if(!measure){toast('Enter a goal measure first.');return}
+ if(!p.assessment)p.assessment={};
+ if(!Array.isArray(p.assessment.goals))p.assessment.goals=[];
+ p.assessment.goals.push({
+  tier:f.tier.value,
+  measure,
+  baseline:f.baseline.value.trim(),
+  target:f.target.value.trim(),
+  targetDate:f.targetDate.value||'',
+  status:'in_progress'
  });
+ await withBusy(async()=>{await persistAssessment(p,'Goal added')});
+}
+
+async function addImagingForm(f){
+ const p=getP(f.dataset.p);if(!p)return;
+ const file=f.file.files&&f.file.files[0];
+ await withBusy(async()=>{
+  let filePath='';
+  if(file&&!isDemo()){
+   filePath=await API.uploadImagingFile(USER.clinicId,p.id,file);
+  }
+  if(!p.assessment)p.assessment={};
+  if(!Array.isArray(p.assessment.imaging))p.assessment.imaging=[];
+  p.assessment.imaging.unshift({
+   type:f.type.value,
+   region:f.region.value,
+   date:f.date.value||TODAY(),
+   facility:f.facility.value.trim(),
+   findings:f.findings.value.trim(),
+   filePath
+  });
+  await persistAssessment(p,'Imaging record saved');
+ });
+}
+
+async function addCustomFieldForm(f){
+ const p=getP(f.dataset.p);if(!p)return;
+ const label=f.label.value.trim(),value=f.value.value.trim();
+ if(!label||!value){toast('Enter both label and value.');return}
+ if(!p.assessment)p.assessment={};
+ if(!Array.isArray(p.assessment.customFields))p.assessment.customFields=[];
+ p.assessment.customFields.push({label,value});
+ await withBusy(async()=>{await persistAssessment(p,'Custom field added')});
+}
+
+async function addCustomListItem(el){
+ const kind=el.dataset.kind,region=el.dataset.region,p=getP(el.dataset.p);
+ const inpId=kind==='cause'?'#cust-cause':kind==='test'?'#cust-test':kind==='intervention'?'#cust-int':'#cust-mod';
+ const inp=$(inpId);const val=inp?inp.value.trim():'';
+ if(!val){toast('Type a custom item first.');return}
+ if(!USER.customLists)USER.customLists={};
+ if(kind==='cause'){
+  if(!USER.customLists.causesByRegion)USER.customLists.causesByRegion={};
+  const arr=USER.customLists.causesByRegion[region]=USER.customLists.causesByRegion[region]||[];
+  if(!arr.includes(val))arr.push(val);
+  if(p){if(!p.assessment)p.assessment={};if(!Array.isArray(p.assessment.causes))p.assessment.causes=[];if(!p.assessment.causes.includes(val))p.assessment.causes.push(val)}
+ }else if(kind==='test'){
+  if(!USER.customLists.testsByRegion)USER.customLists.testsByRegion={};
+  const arr=USER.customLists.testsByRegion[region]=USER.customLists.testsByRegion[region]||[];
+  if(!arr.includes(val))arr.push(val);
+ }else if(kind==='intervention'){
+  const arr=USER.customLists.interventions=USER.customLists.interventions||[];
+  if(!arr.includes(val))arr.push(val);
+  if(DRAFT&&!DRAFT.interventions.includes(val))DRAFT.interventions.push(val);
+ }else if(kind==='modality'){
+  const arr=USER.customLists.modalities=USER.customLists.modalities||[];
+  if(!arr.includes(val))arr.push(val);
+  if(DRAFT&&!DRAFT.modalities.includes(val))DRAFT.modalities.push(val);
+ }
+ if(!isDemo()){
+  try{await API.saveClinicCustomLists(USER.clinicId,USER.customLists)}catch(err){toast(err.message)}
+ }
+ toast('Added “'+val+'” to your clinic list');render();
 }
 
 async function doSubmitPayment(f){
@@ -1000,7 +1077,24 @@ const ACT={
  closemodal(el,e){if(el.classList.contains('modal-bg')&&e.target!==el)return;UI.modal=null;UI.modalData=null;UI.confirm=null;UI.errors={};render()},
  pfilter(el){UI.pfilter=el.dataset.v;render()},
  ptab(el){UI.ptab=el.dataset.v;render()},
+ asec(el){UI.asec=el.dataset.v;render()},
+ pinterval(el){UI.pinterval=el.dataset.v;render()},
  metric(el){UI.metric=el.dataset.v;render()},
+ cset(el){const p=getP(el.dataset.p);if(!p)return;if(!p.assessment)p.assessment={};p.assessment[el.dataset.k]=el.dataset.v;saveDemo();render()},
+ ctoggle(el){const p=getP(el.dataset.p);if(!p)return;if(!p.assessment)p.assessment={};const k=el.dataset.k,v=el.dataset.v;if(!Array.isArray(p.assessment[k]))p.assessment[k]=[];const a=p.assessment[k],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);saveDemo();render()},
+ setgcs(el){const p=getP(el.dataset.p);if(!p)return;if(!p.assessment)p.assessment={};if(!p.assessment.gcsObj)p.assessment.gcsObj={};p.assessment.gcsObj[el.dataset.k]=+el.dataset.v;saveDemo();render()},
+ setasia(el){const p=getP(el.dataset.p);if(!p)return;if(!p.assessment)p.assessment={};if(!p.assessment.asiaObj)p.assessment.asiaObj={};p.assessment.asiaObj[el.dataset.k]=el.dataset.v;saveDemo();render()},
+ cycletest(el){const p=getP(el.dataset.p);if(!p)return;if(!p.assessment)p.assessment={};if(!p.assessment.specialTestResults)p.assessment.specialTestResults={};const t=el.dataset.t,s=el.dataset.side;const r=p.assessment.specialTestResults[t]=p.assessment.specialTestResults[t]||{};r[s]=r[s]==='pos'?'neg':r[s]==='neg'?'':'pos';saveDemo();render()},
+ cyclederm(el){const p=getP(el.dataset.p);if(!p)return;if(!p.assessment)p.assessment={};if(!p.assessment.dermatomesMap)p.assessment.dermatomesMap={};const lv=el.dataset.lv,s=el.dataset.side;const r=p.assessment.dermatomesMap[lv]=p.assessment.dermatomesMap[lv]||{};r[s]=r[s]==='2'?'1':r[s]==='1'?'0':r[s]==='0'?'':'2';saveDemo();render()},
+ async goalstatus(el){const p=getP(el.dataset.p);if(!p||!p.assessment||!p.assessment.goals)return;p.assessment.goals[+el.dataset.i].status=el.dataset.v;await withBusy(async()=>{await persistAssessment(p,'Goal status updated')})},
+ async rmgoal(el){const p=getP(el.dataset.p);if(!p||!p.assessment||!p.assessment.goals)return;p.assessment.goals.splice(+el.dataset.i,1);await withBusy(async()=>{await persistAssessment(p,'Goal removed')})},
+ async rmimaging(el){const p=getP(el.dataset.p);if(!p||!p.assessment||!p.assessment.imaging)return;p.assessment.imaging.splice(+el.dataset.i,1);await withBusy(async()=>{await persistAssessment(p,'Imaging record removed')})},
+ async rmcfield(el){const p=getP(el.dataset.p);if(!p||!p.assessment||!p.assessment.customFields)return;p.assessment.customFields.splice(+el.dataset.i,1);await withBusy(async()=>{await persistAssessment(p,'Custom field removed')})},
+ async openimg(el){if(isDemo()){toast('File preview requires a real clinic account.');return}try{const url=await API.getImagingSignedUrl(el.dataset.path);window.open(url,'_blank','noopener')}catch(err){toast(err.message)}},
+ async saveassess(el){const p=getP(el.dataset.p);if(!p)return;await withBusy(async()=>{await persistAssessment(p,'Assessment saved')})},
+ addcustom(el){addCustomListItem(el)},
+ dint(el){const v=el.dataset.v,a=DRAFT.interventions,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);render()},
+ dmod(el){const v=el.dataset.v,a=DRAFT.modalities,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);render()},
  async archivepatient(el){
   if(UI.confirm!=='archive'){UI.confirm='archive';render();return}
   const p=getP(el.dataset.p);if(!p)return;
@@ -1096,7 +1190,9 @@ document.addEventListener('submit',e=>{
  else if(k==='editpatient')editPatient(f);
  else if(k==='bookvisit')saveVisitForm(f);
  else if(k==='profile')saveProfileForm(f);
- else if(k==='assessment')saveAssessmentForm(f);
+ else if(k==='addgoal')addGoalForm(f);
+ else if(k==='addimaging')addImagingForm(f);
+ else if(k==='addcfield')addCustomFieldForm(f);
  else if(k==='payment')doSubmitPayment(f);
 });
 
@@ -1105,6 +1201,8 @@ document.addEventListener('input',e=>{
  if(t.dataset.q!==undefined){UI.q=t.value;if(base(route())!=='patients')navigate('patients');else render();return}
  if(t.dataset.bind&&DRAFT){DRAFT[t.dataset.bind]=t.value;if(t.dataset.out){const o=document.getElementById(t.dataset.out);if(o)o.textContent=t.value+(t.dataset.suf||'')}}
  if(t.dataset.prec){const p=getP(t.dataset.prec);p.plan.precautions=t.value;queuePlanSave(p);const sh=$('.sheet');if(sh)sh.textContent=planText(p)}
+ if(t.dataset.afield){const p=getP(t.dataset.p);if(p){if(!p.assessment)p.assessment={};p.assessment[t.dataset.afield]=t.value;saveDemo()}}
+ if(t.dataset.asiafield){const p=getP(t.dataset.p);if(p){if(!p.assessment)p.assessment={};if(!p.assessment.asiaObj)p.assessment.asiaObj={};p.assessment.asiaObj[t.dataset.asiafield]=t.value;saveDemo()}}
  if(t.dataset.pphone){const p=getP(t.dataset.pphone);if(p){p.phone=t.value.trim();queuePhoneSave(p);const n=formatWaNumber(p.phone);const st=$('#wa-status');if(st)st.textContent=n?'Will open WhatsApp chat for +'+n:'Enter patient number (e.g. 0300-1234567)'}}
  if(t.dataset.ex!==undefined&&t.dataset.p){const p=getP(t.dataset.p),ex=p.plan.exercises[+t.dataset.ex];const k=t.dataset.k;ex[k]=(k==='freq')?t.value:Math.max(1,+t.value||1);queuePlanSave(p);const sh=$('.sheet');if(sh)sh.textContent=planText(p)}
  if(t.dataset.resched){
@@ -1119,6 +1217,9 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',async e=>{
  const t=e.target;
  if(t.dataset.bind&&DRAFT)DRAFT[t.dataset.bind]=t.value;
+ if(t.dataset.afield){const p=getP(t.dataset.p);if(p){if(!p.assessment)p.assessment={};p.assessment[t.dataset.afield]=t.value;saveDemo()}}
+ if(t.dataset.mmt){const p=getP(t.dataset.p);if(p){if(!p.assessment)p.assessment={};if(!p.assessment.mmtMap)p.assessment.mmtMap={};const m=p.assessment.mmtMap[t.dataset.mmt]=p.assessment.mmtMap[t.dataset.mmt]||{};m[t.dataset.side]=t.value;saveDemo();render()}}
+ if(t.dataset.myo){const p=getP(t.dataset.p);if(p){if(!p.assessment)p.assessment={};if(!p.assessment.myotomesMap)p.assessment.myotomesMap={};const m=p.assessment.myotomesMap[t.dataset.myo]=p.assessment.myotomesMap[t.dataset.myo]||{};m[t.dataset.side]=t.value;saveDemo();render()}}
  if(t.dataset.resched)render();
  if(t.id==='acct-lic'&&t.files&&t.files[0]&&USER&&!isDemo()){
   await withBusy(async()=>{

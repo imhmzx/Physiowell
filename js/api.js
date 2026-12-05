@@ -184,6 +184,8 @@
           mmt: s.mmt,
           goal: s.goal,
           tests: Array.isArray(s.tests) ? s.tests : [],
+          interventions: Array.isArray(s.interventions) ? s.interventions : [],
+          modalities: Array.isArray(s.modalities) ? s.modalities : [],
           s: s.s || "",
           o: s.o || "",
           a: s.a || "",
@@ -249,6 +251,7 @@
         verified: profile.verification_status,
         plan: clinic.plan_tier,
         activeLimit: clinic.active_patient_limit || 10,
+        customLists: (clinic.custom_lists && typeof clinic.custom_lists === "object") ? clinic.custom_lists : {},
         role: profile.role,
         latestPayment: (!payRes.error && payRes.data && payRes.data[0]) ? payRes.data[0] : null,
         isDemo: false
@@ -353,6 +356,8 @@
           mmt: payload.mmt,
           goal: payload.goal,
           tests: payload.tests || [],
+          interventions: payload.interventions || [],
+          modalities: payload.modalities || [],
           s: payload.s,
           o: payload.o,
           a: payload.a,
@@ -375,6 +380,8 @@
           mmt: payload.mmt,
           goal: payload.goal,
           tests: payload.tests || [],
+          interventions: payload.interventions || [],
+          modalities: payload.modalities || [],
           s: payload.s,
           o: payload.o,
           a: payload.a,
@@ -539,6 +546,31 @@
       if (error) throw new Error(friendlyError(error));
       await logAudit(clinicId, "payment.submit", "payment_request", data.id, { method, transaction_ref: transactionRef });
       return data;
+    },
+
+    async saveClinicCustomLists(clinicId, customLists) {
+      const sb = assertClient();
+      const { error } = await sb.from("clinics").update({ custom_lists: customLists || {} }).eq("id", clinicId);
+      if (error) throw new Error(friendlyError(error));
+    },
+
+    async uploadImagingFile(clinicId, patientId, file) {
+      const sb = assertClient();
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `${clinicId}/${patientId}/${Date.now()}_${safeName}`;
+      const { error } = await sb.storage.from("imaging").upload(path, file, {
+        upsert: false,
+        contentType: file.type || "application/octet-stream"
+      });
+      if (error) throw new Error(friendlyError(error));
+      return path;
+    },
+
+    async getImagingSignedUrl(path) {
+      const sb = assertClient();
+      const { data, error } = await sb.storage.from("imaging").createSignedUrl(path, 60 * 15);
+      if (error || !data || !data.signedUrl) throw new Error(friendlyError(error) || "Could not open imaging file.");
+      return data.signedUrl;
     }
   };
 })(window);

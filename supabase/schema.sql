@@ -11,6 +11,7 @@ create table if not exists public.clinics (
   phone text,
   plan_tier text not null default 'free' check (plan_tier in ('free', 'premium')),
   active_patient_limit integer not null default 10,
+  custom_lists jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -65,6 +66,8 @@ create table if not exists public.sessions (
   mmt integer not null check (mmt between 0 and 5),
   goal integer not null default 0 check (goal between 0 and 100),
   tests jsonb not null default '[]'::jsonb,
+  interventions jsonb not null default '[]'::jsonb,
+  modalities jsonb not null default '[]'::jsonb,
   s text not null default '',
   o text not null default '',
   a text not null default '',
@@ -479,5 +482,26 @@ create policy "payments_read_clinic" on storage.objects
   for select to authenticated
   using (
     bucket_id = 'payments'
+    and (storage.foldername(name))[1] = public.current_clinic_id()::text
+  );
+
+-- Private Storage Bucket for patient radiographic imaging / reports
+insert into storage.buckets (id, name, public)
+values ('imaging', 'imaging', false)
+on conflict (id) do nothing;
+
+drop policy if exists "imaging_upload_clinic" on storage.objects;
+create policy "imaging_upload_clinic" on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'imaging'
+    and (storage.foldername(name))[1] = public.current_clinic_id()::text
+  );
+
+drop policy if exists "imaging_read_clinic" on storage.objects;
+create policy "imaging_read_clinic" on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'imaging'
     and (storage.foldername(name))[1] = public.current_clinic_id()::text
   );
