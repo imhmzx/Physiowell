@@ -28,7 +28,8 @@ const IC={
  back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
  copy:'<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0013.5 4h-7A2.5 2.5 0 004 6.5v7A2.5 2.5 0 006.5 16H8"/>',
  edit:'<path d="M4 20h4l10.5-10.5a2.1 2.1 0 00-3-3L5 17v3z"/><path d="M13.5 6.5l4 4"/>',
- print:'<path d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="6"/>'
+ print:'<path d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="6"/>',
+ insta:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>'
 };
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
 
@@ -229,7 +230,7 @@ function viewHome(){
   <details class="q"><summary>How is patient data protected?</summary><p>Data is transmitted over HTTPS, stored in PostgreSQL with Row-Level Security so each clinic can only access its own records, and licence files are stored in private encrypted buckets.</p></details>
   <details class="q"><summary>How do you check that users are real physiotherapists?</summary><p>You provide your registration number (PMDC / PPTA / provincial) and optional licence document at sign-up for manual verification.</p></details>
  </div></div></section>
- <footer class="foot"><div class="in">${logo()}<span>Physiotherapy done well.</span><span><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></span></div></footer>`;
+ <footer class="foot"><div class="in">${logo()}<span>Physiotherapy done well.</span><span class="row wrap" style="justify-content:center;gap:14px"><a href="https://instagram.com/physiowell.online" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;font-weight:600;text-decoration:none">${ic('insta')}@physiowell.online</a><span>·</span><a href="/privacy">Privacy Policy</a><span>·</span><a href="/terms">Terms of Service</a></span></div></footer>`;
 }
 
 function viewLegal(kind){
