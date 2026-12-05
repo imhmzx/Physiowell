@@ -224,6 +224,9 @@
         onset: p.onset || "",
         romLabel: p.rom_label || "Range of motion",
         romTarget: Number(p.rom_target) || 90,
+        shortTermGoals: p.short_term_goals || "",
+        longTermGoals: p.long_term_goals || "",
+        assessment: (p.assessment && typeof p.assessment === "object") ? p.assessment : {},
         medicalHistory: p.medical_history || "",
         consentRecordedAt: p.consent_recorded_at || null,
         status: p.status,
@@ -279,6 +282,9 @@
           onset: payload.onset || "",
           rom_label: payload.romLabel || "Range of motion",
           rom_target: payload.romTarget || 90,
+          short_term_goals: payload.shortTermGoals || "",
+          long_term_goals: payload.longTermGoals || "",
+          assessment: payload.assessment || {},
           medical_history: payload.medicalHistory || "",
           consent_recorded_at: payload.consent ? new Date().toISOString() : null,
           status: "active"
@@ -301,6 +307,8 @@
         onset: payload.onset || "",
         rom_label: payload.romLabel || "Range of motion",
         rom_target: payload.romTarget || 90,
+        short_term_goals: payload.shortTermGoals || "",
+        long_term_goals: payload.longTermGoals || "",
         medical_history: payload.medicalHistory || "",
         status: payload.status || "active"
       };
@@ -467,6 +475,24 @@
         .eq("id", patientId)
         .eq("clinic_id", clinicId);
       if (error) throw new Error(friendlyError(error));
+    },
+
+    async savePatientAssessment(clinicId, patientId, { shortTermGoals, longTermGoals, assessment }) {
+      const sb = assertClient();
+      const { data, error } = await sb
+        .from("patients")
+        .update({
+          short_term_goals: shortTermGoals || "",
+          long_term_goals: longTermGoals || "",
+          assessment: assessment || {}
+        })
+        .eq("id", patientId)
+        .eq("clinic_id", clinicId)
+        .select()
+        .single();
+      if (error) throw new Error(friendlyError(error));
+      await logAudit(clinicId, "patient.assessment_update", "patient", patientId, {});
+      return data;
     },
 
     async uploadHomePlanPdf(clinicId, patientId, filename, blob) {

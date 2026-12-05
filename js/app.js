@@ -369,17 +369,68 @@ function metricCfg(p,m){
  return {vals:s.map(x=>x.mmt),labels,short,min:0,max:5,ticks:[0,1,2,3,4,5],unit:'/5',name:'Strength (MMT)',note:'Higher is better'};
 }
 
+ const MSK_TESTS=['SLR','Slump','Spurling’s','Hawkins-Kennedy','Neer’s','Empty Can','McMurray','Lachman','Anterior Drawer','FABER','Ober’s','Phalen’s','Tinel’s'];
+function assessmentPage(p){
+ const a=p.assessment||{};
+ const msk=Array.isArray(a.mskTests)?a.mskTests:[];
+ const opt=(list,val)=>list.map(o=>`<option value="${esc(o)}" ${(val||'')===o?'selected':''}>${esc(o)}</option>`).join('');
+ return `<form data-form="assessment" data-p="${p.id}" class="grid" style="gap:16px" novalidate>
+  <div class="panel"><h3>Goals</h3>
+   <div class="grid g2">
+    <label class="f">Short-term goals <small>1–2 weeks (e.g. pain ≤ 3/10, sit 45 min)</small><textarea class="inp" name="shortTermGoals" placeholder="e.g. Reduce pain from 8/10 to 4/10 and improve sleep within 2 weeks">${esc(p.shortTermGoals||'')}</textarea></label>
+    <label class="f">Long-term goals <small>4–8 weeks (e.g. return to work / sport)</small><textarea class="inp" name="longTermGoals" placeholder="e.g. Full pain-free lumbar flexion (90°) and return to daily walking">${esc(p.longTermGoals||'')}</textarea></label>
+   </div>
+  </div>
+  <div class="panel"><h3>Neurological Scales</h3>
+   <div class="grid g3">
+    <label class="f">GCS (Glasgow Coma Scale)<select class="inp" name="gcs">${opt(['N/A','15/15 (Normal)','14/15','13/15 (Mild)','9–12 (Moderate)','3–8 (Severe)'],a.gcs||'N/A')}</select></label>
+    <label class="f">ASIA Scale <small>Spinal cord injury</small><select class="inp" name="asia">${opt(['N/A','Grade A — Complete','Grade B — Sensory Incomplete','Grade C — Motor Incomplete (<3/5)','Grade D — Motor Incomplete (≥3/5)','Grade E — Normal'],a.asia||'N/A')}</select></label>
+    <label class="f">Hoehn &amp; Yahr <small>Parkinson’s staging</small><select class="inp" name="hoehnYahr">${opt(['N/A','Stage 1 — Unilateral','Stage 1.5 — Unilateral + axial','Stage 2 — Bilateral, no balance issue','Stage 2.5 — Mild bilateral (pull test recovery)','Stage 3 — Postural instability','Stage 4 — Severe disability','Stage 5 — Wheelchair / bedridden'],a.hoehnYahr||'N/A')}</select></label>
+   </div>
+   <label class="f" style="margin-top:12px">GCS / Neuro scale notes <small>Optional (e.g. E4 V5 M6, sensory level)</small><input class="inp" name="neuroNotes" value="${esc(a.neuroNotes||'')}" placeholder="e.g. E4 V5 M6 · alert and oriented"></label>
+  </div>
+  <div class="panel"><h3>MMT, Dermatomes &amp; Myotomes</h3>
+   <label class="f" style="margin-bottom:12px">MMT (Manual Muscle Testing)<small>Key muscle groups and grades (0–5)</small><textarea class="inp" name="mmtSummary" placeholder="e.g. Quadriceps 4/5 R, Hamstrings 4/5 R, Gluteus medius 3+/5">${esc(a.mmtSummary||'')}</textarea></label>
+   <div class="grid g2">
+    <div class="grid" style="gap:10px">
+     <label class="f">Dermatomes (Sensory)<select class="inp" name="dermatomesStatus">${opt(['N/A','Intact','Reduced (Hypoesthesia)','Absent (Anesthesia)','Paresthesia / Tingling'],a.dermatomesStatus||'N/A')}</select></label>
+     <label class="f">Dermatome level &amp; notes<input class="inp" name="dermatomesNotes" value="${esc(a.dermatomesNotes||'')}" placeholder="e.g. Reduced light touch L5 lateral leg"></label>
+    </div>
+    <div class="grid" style="gap:10px">
+     <label class="f">Myotomes (Motor)<select class="inp" name="myotomesStatus">${opt(['N/A','Intact (5/5)','Weakness present'],a.myotomesStatus||'N/A')}</select></label>
+     <label class="f">Myotome level &amp; notes<input class="inp" name="myotomesNotes" value="${esc(a.myotomesNotes||'')}" placeholder="e.g. L4–L5 ankle dorsiflexion 4/5"></label>
+    </div>
+   </div>
+  </div>
+  <div class="panel"><h3>Special Tests &amp; Musculoskeletal Special Tests</h3>
+   <div class="f" style="margin-bottom:12px"><span style="font-weight:600;font-size:13.5px">Musculoskeletal special tests</span>
+    <div class="chips" style="margin-top:6px">${MSK_TESTS.map(t=>`<button type="button" class="chip ${msk.includes(t)?'on':''}" data-act="msktest" data-p="${p.id}" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+   </div>
+   <div class="grid g2">
+    <label class="f">Musculoskeletal test findings<textarea class="inp" name="mskNotes" placeholder="e.g. SLR positive at 45° left; McMurray negative">${esc(a.mskNotes||'')}</textarea></label>
+    <label class="f">Other special tests <small>Neuro / balance / vestibular</small><textarea class="inp" name="specialTests" placeholder="e.g. Babinski negative, Romberg negative, TUG 11s">${esc(a.specialTests||'')}</textarea></label>
+   </div>
+  </div>
+  <div class="panel"><h3>Radiographic Data</h3>
+   <label class="f">X-ray, MRI, CT or Ultrasound findings<textarea class="inp" name="radiographicData" placeholder="e.g. MRI lumbar spine (10 Nov): L4–L5 mild posterolateral disc bulge, no cord compression">${esc(a.radiographicData||'')}</textarea></label>
+   <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" type="submit" ${BUSY?'disabled':''}>${ic('check')}${BUSY?'Saving…':'Save assessment &amp; goals'}</button></div>
+  </div>
+ </form>`;
+}
+
 function viewPatient(id){
  const p=getP(id);if(!p)return shell('patients','Patients','<div class="empty">Patient not found. <a href="/patients">Back to patients</a></div>');
  const s=p.sessions,l=last(p),f=s[0],att=needsAttention(p);
- const tabs=[['timeline','Timeline'],['soap','SOAP'],['progress','Progress'],['plan','Home plan']];
+ const tabs=[['timeline','Timeline'],['assessment','Assessment'],['soap','SOAP'],['progress','Progress'],['plan','Home plan']];
  let body='';
  if(UI.ptab==='timeline'){
   body=`<div class="grid g2"><div class="panel"><h3>Session timeline</h3>${s.length?`<div class="tl">${s.slice().reverse().map(x=>`<div><div class="row wrap"><b>Session ${x.n}</b><span class="mute">${esc(fmtL(x.date))}</span><span class="pill grey">Pain ${x.pain}/10</span><span class="sp"></span><button class="btn sm quiet" data-act="editsession" data-p="${p.id}" data-s="${x.id}">${ic('edit')}Edit</button></div><div class="soapl"><div><b style="color:var(--s)">S</b>${esc(x.s)}</div><div><b style="color:var(--o)">O</b>${esc(x.o)}</div><div><b style="color:var(--a)">A</b>${esc(x.a)}</div><div><b style="color:var(--p)">P</b>${esc(x.p)}</div></div></div>`).join('')}</div>`:'<div class="empty">No sessions yet. Start the first with “New session”.</div>'}</div>
   <div class="grid" style="align-content:start"><div class="panel"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Next visit</h3><span class="sp"></span><button class="btn sm soft" data-act="bookvisit" data-p="${p.id}">${p.next?'Edit visit':'Book visit'}</button></div>${p.next?`<div class="row" style="margin-bottom:10px"><div><b style="font-size:17px">${esc(fmtL(p.next.date))}, ${tm(p.next.time)}</b><div class="mute" style="font-size:13px">Session ${s.length+1}</div></div><span class="sp"></span><button class="btn sm ${p.next.confirmed?'soft':''}" data-act="confirm" data-v="${p.id}">${p.next.confirmed?'Confirmed':'Confirm'}</button></div>
    <h3 style="margin-top:14px">Review at this visit</h3>${p.next.checklist.length?p.next.checklist.map((c,i)=>`<label class="chk" style="margin-bottom:8px"><input type="checkbox" data-act="tick" data-p="${p.id}" data-i="${i}" ${c.done?'checked':''}><span>${esc(c.t)}</span></label>`).join(''):'<div class="mute" style="font-size:13px">No checklist items.</div>'}
    <div style="margin-top:10px"><button class="btn sm quiet" data-act="cancelvisit" data-p="${p.id}">Cancel visit</button></div>`:'<div class="empty" style="padding:10px 0">No visit booked.</div>'}</div>
-  <div class="panel"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Details</h3><span class="sp"></span><button class="btn sm quiet" data-act="editpatient" data-p="${p.id}">${ic('edit')}Edit</button></div><div class="list"><div class="li"><span class="mute">Phone</span><span class="sp"></span><span class="mono">${esc(p.phone||'–')}</span></div><div class="li"><span class="mute">Onset</span><span class="sp"></span><b>${esc(p.onset||'–')}</b></div><div class="li"><span class="mute">Status</span><span class="sp"></span><b style="text-transform:capitalize">${esc(p.status)}</b></div><div class="li"><span class="mute">Consent</span><span class="sp"></span>${p.consentRecordedAt?'<span class="pill good">Recorded</span>':'<span class="pill warn">Not logged</span>'}</div>${p.medicalHistory?`<div class="li" style="align-items:flex-start"><span class="mute">History</span><span class="sp"></span><span style="text-align:right;max-width:65%">${esc(p.medicalHistory)}</span></div>`:''}</div></div></div></div>`;
+  <div class="panel"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Goals &amp; Details</h3><span class="sp"></span><button class="btn sm quiet" data-act="editpatient" data-p="${p.id}">${ic('edit')}Edit</button></div><div class="list"><div class="li"><span class="mute">Phone</span><span class="sp"></span><span class="mono">${esc(p.phone||'–')}</span></div><div class="li"><span class="mute">Onset</span><span class="sp"></span><b>${esc(p.onset||'–')}</b></div><div class="li"><span class="mute">Status</span><span class="sp"></span><b style="text-transform:capitalize">${esc(p.status)}</b></div><div class="li"><span class="mute">Consent</span><span class="sp"></span>${p.consentRecordedAt?'<span class="pill good">Recorded</span>':'<span class="pill warn">Not logged</span>'}</div>${p.shortTermGoals?`<div class="li" style="align-items:flex-start"><span class="mute">Short-term goals</span><span class="sp"></span><span style="text-align:right;max-width:65%">${esc(p.shortTermGoals)}</span></div>`:''}${p.longTermGoals?`<div class="li" style="align-items:flex-start"><span class="mute">Long-term goals</span><span class="sp"></span><span style="text-align:right;max-width:65%">${esc(p.longTermGoals)}</span></div>`:''}${p.medicalHistory?`<div class="li" style="align-items:flex-start"><span class="mute">History</span><span class="sp"></span><span style="text-align:right;max-width:65%">${esc(p.medicalHistory)}</span></div>`:''}</div></div></div></div>`;
+ } else if(UI.ptab==='assessment'){
+  body=assessmentPage(p);
  } else if(UI.ptab==='progress'){
   const c=metricCfg(p,UI.metric);const d=c.vals.length>1?c.vals[c.vals.length-1]-c.vals[0]:0;
   body=`<div class="panel"><div class="row wrap" style="margin-bottom:12px"><div class="chips" role="tablist">${[['pain','Pain'],['rom','Range of motion'],['mmt','Strength']].map(m=>`<button class="chip ${UI.metric===m[0]?'on':''}" data-act="metric" data-v="${m[0]}">${m[1]}</button>`).join('')}</div><span class="sp"></span><span class="mute" style="font-size:13px">${c.note}</span></div>
@@ -389,7 +440,7 @@ function viewPatient(id){
  } else if(UI.ptab==='soap')body=soapPage(p);else body=planEditor(p);
  return shell('patients','Patients',`<div class="row" style="margin-bottom:14px"><a class="btn sm quiet" href="/patients">${ic('back')}Patients</a><span class="sp"></span><button class="btn sm quiet" data-act="editpatient" data-p="${p.id}">${ic('edit')}Edit patient</button></div>
  <div class="head"><div class="avatar" style="width:56px;height:56px;font-size:19px">${esc(initials(p.name))}</div><div><h1>${esc(p.name)} ${p.sample?'<span class="pill grey" style="vertical-align:middle">Sample</span>':''}</h1><div class="mute">${esc(p.age)} y, ${esc(p.sex)} · ${esc(p.complaint)} ${att?`· <span style="color:var(--warn);font-weight:700">${esc(att)}</span>`:''}</div></div><span class="sp"></span><button class="btn" data-act="newsession" data-v="${p.id}">${ic('plus')}New session</button></div>
- <div class="grid g4" style="margin-bottom:16px"><div class="tile"><small>Sessions</small><b class="num">${s.length}</b></div><div class="tile"><small>Pain now</small><b class="num">${l?l.pain+'/10':'–'}</b><em>${f&&l&&s.length>1?'from '+f.pain+'/10 at start':''}</em></div><div class="tile"><small>${esc(p.romLabel)}</small><b class="num">${l?l.rom+'°':'–'}</b><em>target ${p.romTarget}°</em></div><div class="tile"><small>Goal progress</small><b class="num">${l?l.goal+'%':'–'}</b><div class="meter"><i style="width:${l?l.goal:0}%"></i></div></div></div>
+ <div class="grid g4" style="margin-bottom:16px"><div class="tile"><small>Sessions</small><b class="num">${s.length}</b></div><div class="tile"><small>Pain now</small><b class="num">${l?l.pain+'/10':'–'}</b><em>${f&&l&&s.length>1?'from '+f.pain+'/10 at start':''}</em></div><div class="tile"><small>${esc(p.romLabel)}</small><b class="num">${l?l.rom+'°':'–'}</b><em>goal ${p.romTarget}°</em></div><div class="tile"><small>Goal progress</small><b class="num">${l?l.goal+'%':'–'}</b><div class="meter"><i style="width:${l?l.goal:0}%"></i></div></div></div>
  <div class="tabs" role="tablist">${tabs.map(t=>`<button class="tab ${UI.ptab===t[0]?'on':''}" data-act="ptab" data-v="${t[0]}" role="tab">${t[1]}</button>`).join('')}</div>${body}`);
 }
 
@@ -458,7 +509,7 @@ function viewSession(id,editSessionId){
   <label class="f">Pain on movement (VAS): <b class="num" id="v-pain">${d.pain}/10</b><input class="range" type="range" min="0" max="10" step="1" value="${d.pain}" data-bind="pain" data-out="v-pain" data-suf="/10" aria-label="Pain score"></label>
   <label class="f">Patient's own account<small>Complaint, changes since last visit, function</small><textarea class="inp" id="d-s" data-bind="s" placeholder="e.g. Sitting 45 minutes is near pain-free. Slept better this week.">${esc(d.s)}</textarea></label>`;
  if(d.tab==='O')f=`<h3 style="color:var(--o)">What you found</h3><div class="field-row">
-  <label class="f">${esc(p.romLabel)} (°)<small>Target ${p.romTarget}°</small><input class="inp" id="d-rom" type="number" min="0" max="200" value="${d.rom}" data-bind="rom"></label>
+  <label class="f">${esc(p.romLabel)} (°)<small>Goal ${p.romTarget}°</small><input class="inp" id="d-rom" type="number" min="0" max="200" value="${d.rom}" data-bind="rom"></label>
   <label class="f">Strength (MMT 0 to 5)<select class="inp" id="d-mmt" data-bind="mmt">${[0,1,2,3,4,5].map(v=>`<option ${+d.mmt===v?'selected':''}>${v}</option>`).join('')}</select></label></div>
   <div class="f"><span style="font-weight:600;font-size:13.5px">Special tests</span><div class="chips" style="margin-top:6px">${['SLR negative','SLR positive','Palpation tender','Slump','Empty can','McMurray','Lachman'].map(t=>`<button type="button" class="chip ${d.tests.includes(t)?'on':''}" data-act="dtest" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
   <label class="f">Observation and palpation<textarea class="inp" id="d-o" data-bind="o" placeholder="Posture, swelling, tenderness, movement quality">${esc(d.o)}</textarea></label>`;
@@ -532,7 +583,8 @@ function modalHTML(){
    <div class="two"><label class="f">Age<input class="inp" id="n-age" name="age" type="number" min="0" max="120" value="${esc(p&&p.age!=='–'?p.age:'')}"></label><label class="f">Sex<select class="inp" id="n-sex" name="sex">${['Female','Male','Other'].map(s=>`<option ${p&&p.sex===s?'selected':''}>${s}</option>`).join('')}</select></label></div>
    <label class="f">Phone (for WhatsApp)<input class="inp" id="n-phone" name="phone" type="tel" placeholder="03xx-xxxxxxx" value="${esc(p?p.phone:'')}"></label>
    <label class="f">Main complaint<input class="inp" id="n-comp" name="complaint" value="${esc(p?p.complaint:'')}">${e.complaint?`<span class="err">${esc(e.complaint)}</span>`:''}</label>
-   <div class="two"><label class="f">Joint or movement to track<input class="inp" id="n-rom" name="romLabel" value="${esc(p?p.romLabel:'Range of motion')}"></label><label class="f">Target (°)<input class="inp" id="n-tgt" name="romTarget" type="number" min="1" max="200" value="${esc(p?p.romTarget:90)}"></label></div>
+   <div class="two"><label class="f">Joint or movement to track<input class="inp" id="n-rom" name="romLabel" value="${esc(p?p.romLabel:'Range of motion')}"></label><label class="f">ROM Goal (°)<input class="inp" id="n-tgt" name="romTarget" type="number" min="1" max="200" value="${esc(p?p.romTarget:90)}"></label></div>
+   <div class="two"><label class="f">Short-term goals <small>Optional</small><input class="inp" name="shortTermGoals" placeholder="e.g. Pain ≤ 3/10 in 2 weeks" value="${esc(p?p.shortTermGoals||'':'')}"></label><label class="f">Long-term goals <small>Optional</small><input class="inp" name="longTermGoals" placeholder="e.g. Full ROM &amp; return to work" value="${esc(p?p.longTermGoals||'':'')}"></label></div>
    <label class="f">Medical history / red flags <small>Optional (surgeries, diabetes, allergies, precautions)</small><textarea class="inp" name="medicalHistory">${esc(p?p.medicalHistory||'':'')}</textarea></label>
    ${isEdit?`<label class="f">Case status<select class="inp" name="status"><option value="active" ${p.status==='active'?'selected':''}>Active</option><option value="resolved" ${p.status==='resolved'?'selected':''}>Resolved</option></select></label>`:''}
    <label class="chk"><input type="checkbox" name="consent" ${p&&p.consentRecordedAt?'checked':!isEdit?'checked':''}><span>Patient verbal/written consent obtained to store clinical records.</span></label>
@@ -703,14 +755,14 @@ async function addPatient(f){
  const limit=USER.activeLimit||FREE_LIMIT;
  if(!e.name&&!e.complaint&&USER.plan==='free'&&activeCount()>=limit)e.complaint=`The free plan holds ${limit} active patients. Resolve one or upgrade to Premium.`;
  if(Object.keys(e).length){UI.errors=e;render();return}
- const payload={name,age:f.age.value||'–',sex:f.sex.value,phone:f.phone.value.trim(),complaint:comp,onset:fmt(TODAY()),romLabel:f.romLabel.value.trim()||'Range of motion',romTarget:+f.romTarget.value||90,medicalHistory:f.medicalHistory.value.trim(),consent:f.consent.checked};
+ const payload={name,age:f.age.value||'–',sex:f.sex.value,phone:f.phone.value.trim(),complaint:comp,onset:fmt(TODAY()),romLabel:f.romLabel.value.trim()||'Range of motion',romTarget:+f.romTarget.value||90,shortTermGoals:f.shortTermGoals?f.shortTermGoals.value.trim():'',longTermGoals:f.longTermGoals?f.longTermGoals.value.trim():'',assessment:{},medicalHistory:f.medicalHistory.value.trim(),consent:f.consent.checked};
  await withBusy(async()=>{
   let newP;
   if(isDemo()){
    newP={id:'p'+Date.now().toString(36),...payload,consentRecordedAt:payload.consent?new Date().toISOString():null,status:'active',sample:false,sessions:[],plan:{exercises:[],precautions:'',sentOn:null},next:null};
   } else {
    const row=await API.createPatient(USER.clinicId,USER.id,payload);
-   newP={id:row.id,name:row.name,age:row.age,sex:row.sex,phone:row.phone,complaint:row.complaint,onset:row.onset,romLabel:row.rom_label,romTarget:Number(row.rom_target),medicalHistory:row.medical_history,consentRecordedAt:row.consent_recorded_at,status:row.status,sample:false,sessions:[],plan:{exercises:[],precautions:'',sentOn:null},next:null};
+   newP={id:row.id,name:row.name,age:row.age,sex:row.sex,phone:row.phone,complaint:row.complaint,onset:row.onset,romLabel:row.rom_label,romTarget:Number(row.rom_target),shortTermGoals:row.short_term_goals||'',longTermGoals:row.long_term_goals||'',assessment:row.assessment||{},medicalHistory:row.medical_history,consentRecordedAt:row.consent_recorded_at,status:row.status,sample:false,sessions:[],plan:{exercises:[],precautions:'',sentOn:null},next:null};
   }
   DATA.patients.unshift(newP);saveDemo();
   UI.modal=null;UI.errors={};
@@ -724,13 +776,13 @@ async function editPatient(f){
  const e={};const name=f.name.value.trim(),comp=f.complaint.value.trim();
  if(!name)e.name='Enter the patient’s name.';if(!comp)e.complaint='Enter the main complaint.';
  if(Object.keys(e).length){UI.errors=e;render();return}
- const payload={name,age:f.age.value||'–',sex:f.sex.value,phone:f.phone.value.trim(),complaint:comp,onset:p.onset,romLabel:f.romLabel.value.trim()||'Range of motion',romTarget:+f.romTarget.value||90,medicalHistory:f.medicalHistory.value.trim(),status:f.status.value,consent:f.consent.checked,consentRecordedAt:p.consentRecordedAt};
+ const payload={name,age:f.age.value||'–',sex:f.sex.value,phone:f.phone.value.trim(),complaint:comp,onset:p.onset,romLabel:f.romLabel.value.trim()||'Range of motion',romTarget:+f.romTarget.value||90,shortTermGoals:f.shortTermGoals?f.shortTermGoals.value.trim():'',longTermGoals:f.longTermGoals?f.longTermGoals.value.trim():'',medicalHistory:f.medicalHistory.value.trim(),status:f.status.value,consent:f.consent.checked,consentRecordedAt:p.consentRecordedAt};
  await withBusy(async()=>{
   if(!isDemo()){
    const row=await API.updatePatient(USER.clinicId,p.id,payload);
    p.consentRecordedAt=row.consent_recorded_at;
   } else if(payload.consent&&!p.consentRecordedAt){p.consentRecordedAt=new Date().toISOString()}
-  Object.assign(p,{name:payload.name,age:payload.age,sex:payload.sex,phone:payload.phone,complaint:payload.complaint,romLabel:payload.romLabel,romTarget:payload.romTarget,medicalHistory:payload.medicalHistory,status:payload.status});
+  Object.assign(p,{name:payload.name,age:payload.age,sex:payload.sex,phone:payload.phone,complaint:payload.complaint,romLabel:payload.romLabel,romTarget:payload.romTarget,shortTermGoals:payload.shortTermGoals,longTermGoals:payload.longTermGoals,medicalHistory:payload.medicalHistory,status:payload.status});
   saveDemo();UI.modal=null;UI.modalData=null;UI.errors={};
   toast('Patient updated');
  });
@@ -803,6 +855,36 @@ async function saveProfileForm(f){
   await API.updateProfileAndClinic(USER,{fullName,clinicName,city:f.city.value.trim()||'Hyderabad',clinicPhone:f.clinicPhone.value.trim()});
   USER.name=fullName;USER.clinic=clinicName;USER.city=f.city.value.trim()||'Hyderabad';USER.clinicPhone=f.clinicPhone.value.trim();
   UI.errors={};toast('Profile updated');
+ });
+}
+
+async function saveAssessmentForm(f){
+ const p=getP(f.dataset.p);if(!p)return;
+ const shortTermGoals=f.shortTermGoals.value.trim();
+ const longTermGoals=f.longTermGoals.value.trim();
+ const prevMsk=(p.assessment&&Array.isArray(p.assessment.mskTests))?p.assessment.mskTests:[];
+ const assessment={
+  gcs:f.gcs.value,
+  asia:f.asia.value,
+  hoehnYahr:f.hoehnYahr.value,
+  neuroNotes:f.neuroNotes.value.trim(),
+  mmtSummary:f.mmtSummary.value.trim(),
+  dermatomesStatus:f.dermatomesStatus.value,
+  dermatomesNotes:f.dermatomesNotes.value.trim(),
+  myotomesStatus:f.myotomesStatus.value,
+  myotomesNotes:f.myotomesNotes.value.trim(),
+  mskTests:prevMsk.slice(),
+  mskNotes:f.mskNotes.value.trim(),
+  specialTests:f.specialTests.value.trim(),
+  radiographicData:f.radiographicData.value.trim()
+ };
+ await withBusy(async()=>{
+  if(!isDemo())await API.savePatientAssessment(USER.clinicId,p.id,{shortTermGoals,longTermGoals,assessment});
+  p.shortTermGoals=shortTermGoals;
+  p.longTermGoals=longTermGoals;
+  p.assessment=assessment;
+  saveDemo();
+  toast('Clinical assessment & goals saved');
  });
 }
 
@@ -951,6 +1033,7 @@ const ACT={
  editsession(el){DRAFT_FOR=null;navigate('editsession/'+el.dataset.p+'/'+el.dataset.s)},
  stab(el){DRAFT.tab=el.dataset.v;render();window.scrollTo(0,0)},
  dtest(el){const v=el.dataset.v,a=DRAFT.tests,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);render()},
+ msktest(el){const p=getP(el.dataset.p);if(!p)return;if(!p.assessment)p.assessment={};if(!Array.isArray(p.assessment.mskTests))p.assessment.mskTests=[];const v=el.dataset.v,i=p.assessment.mskTests.indexOf(v);i<0?p.assessment.mskTests.push(v):p.assessment.mskTests.splice(i,1);el.classList.toggle('on',i<0)},
  dex(el){const v=el.dataset.v,a=DRAFT.ex,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);render()},
  savesession(el){saveSession(el.dataset.v)},
  async rmex(el){const p=getP(el.dataset.p);p.plan.exercises.splice(+el.dataset.i,1);await persistPlanNow(p);render()},
@@ -1013,6 +1096,7 @@ document.addEventListener('submit',e=>{
  else if(k==='editpatient')editPatient(f);
  else if(k==='bookvisit')saveVisitForm(f);
  else if(k==='profile')saveProfileForm(f);
+ else if(k==='assessment')saveAssessmentForm(f);
  else if(k==='payment')doSubmitPayment(f);
 });
 

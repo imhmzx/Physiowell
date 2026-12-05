@@ -15,7 +15,7 @@ function lineChart(o){
  const hw=n===1?60:(W-l-r)/(n-1);
  const dots=o.vals.map((v,i)=>`<g class="pt"><line class="xh" x1="${x(i)}" x2="${x(i)}" y1="${t}" y2="${H-b}"/><circle cx="${x(i)}" cy="${y(v)}" r="4.5"/><rect class="hit" x="${x(i)-hw/2}" y="${t-8}" width="${hw}" height="${H-t-b+16}" data-tip="${esc(o.labels[i])}|${esc(o.name)} ${v}${esc(o.unit)}"/></g>`).join('');
  const xl=o.labels.map((s,i)=>`<text class="ax" x="${x(i)}" y="${H-10}" text-anchor="middle">${esc(o.short[i])}</text>`).join('');
- const tg=o.target!=null?`<line class="tg" x1="${l}" x2="${W-r}" y1="${y(o.target)}" y2="${y(o.target)}"/><text class="tgl" x="${W-r}" y="${y(o.target)-6}" text-anchor="end">Target ${o.target}${esc(o.unit)}</text>`:'';
+ const tg=o.target!=null?`<line class="tg" x1="${l}" x2="${W-r}" y1="${y(o.target)}" y2="${y(o.target)}"/><text class="tgl" x="${W-r}" y="${y(o.target)-6}" text-anchor="end">Goal ${o.target}${esc(o.unit)}</text>`:'';
  const lv=o.vals[n-1];
  const end=`<text class="val" x="${x(n-1)}" y="${y(lv)-12}" text-anchor="middle">${lv}${esc(o.unit)}</text>`;
  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.name)} across ${n} sessions, from ${o.vals[0]} to ${lv}${esc(o.unit)}">${gl}${tg}<polyline class="ln" points="${pts}"/>${dots}${end}${xl}</svg></div>`;
