@@ -51,9 +51,41 @@ const PLANS={
  neck:{title:'Neck pain',who:'Mechanical neck pain, long drives',ex:[['Chin tucks',3,10,'Twice daily'],['Neck rotations',2,10,'Twice daily']],prec:'Stop if pain spreads down the arm or you feel dizzy.'},
  ankle:{title:'Ankle sprain',who:'Recovery after the acute phase',ex:[['Ankle alphabet',2,10,'Daily'],['Calf raises',3,12,'Daily']],prec:'Start calf raises only when walking is comfortable.'},
  desk:{title:'Desk posture',who:'Upper back and neck stiffness from sitting',ex:[['Chin tucks',3,10,'Twice daily'],['Wall slides',3,10,'Daily'],['Cat-camel stretch',2,8,'Twice daily']],prec:'Take a two-minute movement break every hour.'}};
+const BASE_LIB=LIB.slice();
+const BASE_PLANS={...PLANS};
+function autoMatchPose(name,area){
+ const s=(String(name||'')+' '+String(area||'')).toLowerCase();
+ if(/neck|cervical|chin|tuck/.test(s))return /rotat|turn|side|look/.test(s)?'Neck rotations':'Chin tucks';
+ if(/shoulder|rotator|arm|wall|overhead|scap|press|reach|row|elbow|wrist/.test(s))return /pendulum|swing|circle|hang/.test(s)?'Pendulum swings':'Wall slides';
+ if(/ankle|foot|heel|calf|toe|plantar|balance|squat|lunge|stand/.test(s))return /alphabet|circle|pump|dorsi|seated/.test(s)?'Ankle alphabet':'Calf raises';
+ if(/knee|quad|hamstring|leg|hip|clamshell|slr|thigh/.test(s))return /raise|lift|slr|straight|hip/.test(s)?'Straight leg raise':/bend|slide|flex/.test(s)?'Heel slides':'Quad sets';
+ if(/cat|camel|spine|thoracic|mobil|stretch|flexion|extension/.test(s))return 'Cat-camel stretch';
+ if(/bridge|glute|pelvic|tilt|supine/.test(s))return 'Glute bridge';
+ return 'Bird-dog';
+}
+function registerCustomExercise(item){
+ if(!item||!item.name)return;
+ const nm=item.name.trim();if(!nm)return;
+ const baseName=(item.poseFrom&&EXV[item.poseFrom])?item.poseFrom:autoMatchPose(nm,item.area);
+ const base=EXV[baseName]||EXV['Bird-dog'];
+ EXV[nm]={area:item.area||'Custom',cue:item.cue||'Perform slowly with controlled form.',p:base.p,w:base.w,custom:true,poseFrom:baseName};
+ if(!LIB.includes(nm))LIB.push(nm);
+}
+function syncCustomData(customLists){
+ // Reset to base built-ins first (so switching accounts never leaks custom items)
+ LIB.length=0;BASE_LIB.forEach(n=>LIB.push(n));
+ Object.keys(EXV).forEach(k=>{if(EXV[k]&&EXV[k].custom)delete EXV[k]});
+ Object.keys(PLANS).forEach(k=>{if(!BASE_PLANS[k])delete PLANS[k]});
+ const cl=customLists||{};
+ (cl.customExercises||[]).forEach(registerCustomExercise);
+ (cl.customPlans||[]).forEach((pl,i)=>{
+  const k=pl.key||('cust_'+i);
+  PLANS[k]={title:pl.title,who:pl.who||'Custom clinic plan',ex:pl.ex||[],prec:pl.prec||'',custom:true};
+ });
+}
 function arrowSVG(x1,y1,x2,y2){const a=Math.atan2(y2-y1,x2-x1),L=5,d=.55,f=k=>[(x2-L*Math.cos(a+k)).toFixed(1),(y2-L*Math.sin(a+k)).toFixed(1)];const p=f(d),q=f(-d);return `<path class="fa" d="M${x1} ${y1}L${x2} ${y2}M${p[0]} ${p[1]}L${x2} ${y2}L${q[0]} ${q[1]}"/>`}
 function poseSVG(E,i){const p=E.p[i];return `<line class="ff" x1="4" y1="65" x2="116" y2="65"/>`+(E.w||[]).map(w=>`<line class="fw" x1="${w[0]}" y1="${w[1]}" x2="${w[2]}" y2="${w[3]}"/>`).join('')+`<path class="fg" d="${p.s.map(l=>`M${l[0]} ${l[1]}L${l[2]} ${l[3]}`).join('')}"/><circle class="fh" cx="${p.h[0]}" cy="${p.h[1]}" r="${p.h[2]||5.5}"/>`+(p.c||[]).map(c=>`<circle class="fr" cx="${c[0]}" cy="${c[1]}" r="${c[2]}"/>`).join('')+(p.a||[]).map(a=>arrowSVG(a[0],a[1],a[2],a[3])).join('')}
 function fig1(n,i){const E=EXV[n];if(!E)return '';return `<svg class="xs" viewBox="0 0 120 70" role="img" aria-label="${esc(n)}, finish position">${poseSVG(E,i==null?1:i)}</svg>`}
 function exFig(n){const E=EXV[n];if(!E)return '';return `<div class="xf">${['Start','Finish'].map((l,i)=>`<figure><svg viewBox="0 0 120 70" role="img" aria-label="${esc(n)}, ${l.toLowerCase()} position">${poseSVG(E,i)}</svg><figcaption>${l}</figcaption></figure>`).join('')}</div>`}
-window.PWExercises = { LIB, EXV, PLANS, fig1, exFig };
+window.PWExercises = { LIB, EXV, PLANS, BASE_LIB, fig1, exFig, autoMatchPose, registerCustomExercise, syncCustomData };
 })(window);

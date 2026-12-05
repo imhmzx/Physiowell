@@ -6,7 +6,7 @@ const API=window.PWApi;
 const CFG=window.PWConfig||{};
 const {esc,todayD,iso,addD,dstr,fmt,fmtL,tm,TODAY}=window.PWUtils;
 const {lineChart,barChart,spark}=window.PWCharts;
-const {LIB,EXV,PLANS,fig1,exFig}=window.PWExercises;
+const {LIB,EXV,PLANS,BASE_LIB,fig1,exFig,registerCustomExercise,syncCustomData}=window.PWExercises;
 const CLIN=window.PWClinical;
 const $=(s,r)=>(r||document).querySelector(s);
 const root=$('#root');
@@ -478,8 +478,30 @@ function planEditor(p){
   <label class="f" style="width:64px"><span class="sr">Reps</span><input class="inp" type="number" min="1" max="50" value="${e.reps}" data-ex="${i}" data-k="reps" data-p="${p.id}" aria-label="Reps for ${esc(e.name)}"></label>
   <label class="f hide-sm" style="width:128px"><span class="sr">Frequency</span><select class="inp" data-ex="${i}" data-k="freq" data-p="${p.id}" aria-label="Frequency for ${esc(e.name)}">${['Daily','Twice daily','Every other day','3 times a week'].map(o=>`<option ${o===e.freq?'selected':''}>${o}</option>`).join('')}</select></label>
   <button class="btn sm quiet" data-act="rmex" data-p="${p.id}" data-i="${i}" aria-label="Remove ${esc(e.name)}">Remove</button></div>`).join('')}</div>`:'<div class="empty">No exercises yet.</div>'}
-  <div class="row" style="margin-top:12px"><label class="f sp"><span class="sr">Add exercise</span><select class="inp" id="addex">${LIB.filter(n=>!ex.some(e=>e.name===n)).map(n=>`<option>${n}</option>`).join('')}</select></label><button class="btn soft" data-act="addex" data-p="${p.id}">${ic('plus')}Add</button></div>
-  <label class="f" style="margin-top:16px">Precautions<textarea class="inp" id="prec" data-prec="${p.id}">${esc(p.plan.precautions||'')}</textarea></label></div>
+  <div class="row" style="margin-top:12px"><label class="f sp"><span class="sr">Add exercise</span><select class="inp" id="addex">${LIB.filter(n=>!ex.some(e=>e.name===n)).map(n=>`<option>${esc(n)}</option>`).join('')}</select></label><button class="btn soft" data-act="addex" data-p="${p.id}">${ic('plus')}Add</button></div>
+  <details style="margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)">
+   <summary style="cursor:pointer;font-weight:700;font-size:13.5px;color:var(--brand-ink)">+ Add custom exercise (auto-generates Start / Finish visual)</summary>
+   <form data-form="addcustomex" data-p="${p.id}" class="grid" style="gap:10px;margin-top:10px" novalidate>
+    <div class="two">
+     <label class="f">Exercise name<input class="inp" name="name" placeholder="e.g. Clamshells, Hamstring stretch" required></label>
+     <label class="f">Body area<select class="inp" name="area">${CLIN.REGIONS.map(r=>`<option>${esc(r)}</option>`).join('')}</select></label>
+    </div>
+    <label class="f">Visual pose style<select class="inp" name="poseFrom"><option value="">Auto-match visual from name &amp; area</option>${BASE_LIB.map(n=>`<option value="${esc(n)}">Style: ${esc(n)}</option>`).join('')}</select></label>
+    <label class="f">Patient instruction cue<input class="inp" name="cue" placeholder="e.g. Lie on your side, keep feet together and lift top knee slowly."></label>
+    <div class="row"><span class="sp"></span><button type="submit" class="btn sm">${ic('plus')}Create &amp; add to plan</button></div>
+   </form>
+  </details>
+  <label class="f" style="margin-top:16px">Precautions<textarea class="inp" id="prec" data-prec="${p.id}">${esc(p.plan.precautions||'')}</textarea></label>
+  ${ex.length?`<details style="margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)">
+   <summary style="cursor:pointer;font-weight:700;font-size:13px;color:var(--mute)">Save these exercises as a reusable suggested plan</summary>
+   <form data-form="savecustomplan" data-p="${p.id}" class="grid" style="gap:10px;margin-top:10px" novalidate>
+    <div class="two">
+     <label class="f">Plan title<input class="inp" name="title" placeholder="e.g. Post-ACL Phase 1" required></label>
+     <label class="f">For whom<input class="inp" name="who" placeholder="e.g. Weeks 1–3 knee rehab"></label>
+    </div>
+    <div class="row"><span class="sp"></span><button type="submit" class="btn sm soft">Save to suggested plans</button></div>
+   </form>
+  </details>`:''}</div>
   <div class="panel" style="align-self:start"><h3>Send PDF to ${esc(p.name.split(' ')[0])}</h3>
   <label class="f" style="margin-bottom:12px">Patient WhatsApp number <small id="wa-status">${waNum?'Will open WhatsApp chat for +'+esc(waNum):'Enter patient number (e.g. 0300-1234567)'}</small><input class="inp" id="plan-phone" type="tel" placeholder="03xx-xxxxxxx" value="${esc(p.phone||'')}" data-pphone="${p.id}"></label>
   <div class="sheet" style="white-space:pre-wrap">${esc(planText(p))}</div>
@@ -694,7 +716,7 @@ async function doLogin(f){
  try{
   await API.signIn(em,pw);
   const ws=await API.loadWorkspace();
-  USER=ws.user;DATA={patients:ws.patients};
+  USER=ws.user;DATA={patients:ws.patients};syncCustomData(USER.customLists);
   UI.errors={};UI.info='';
   navigate('dashboard');
   toast('Welcome back, '+USER.name.split(' ')[0]);
@@ -935,6 +957,39 @@ async function addCustomFieldForm(f){
  await withBusy(async()=>{await persistAssessment(p,'Custom field added')});
 }
 
+async function addCustomExerciseForm(f){
+ const p=getP(f.dataset.p);if(!p)return;
+ const name=f.name.value.trim();
+ if(!name){toast('Enter an exercise name first.');return}
+ const item={name,area:f.area.value||'Custom',cue:f.cue.value.trim()||'Perform slowly with controlled form.',poseFrom:f.poseFrom.value||''};
+ registerCustomExercise(item);
+ if(!USER.customLists)USER.customLists={};
+ if(!Array.isArray(USER.customLists.customExercises))USER.customLists.customExercises=[];
+ const idx=USER.customLists.customExercises.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());
+ if(idx>=0)USER.customLists.customExercises[idx]=item;else USER.customLists.customExercises.push(item);
+ if(!p.plan.exercises.some(e=>e.name===name))p.plan.exercises.push({name,sets:3,reps:10,freq:'Daily'});
+ await withBusy(async()=>{
+  if(!isDemo())await API.saveClinicCustomLists(USER.clinicId,USER.customLists);
+  await persistPlanNow(p);
+  toast('“'+name+'” created with visual guide and added to plan');
+ });
+}
+
+async function saveCustomPlanForm(f){
+ const p=getP(f.dataset.p);if(!p||!p.plan.exercises.length)return;
+ const title=f.title.value.trim();
+ if(!title){toast('Enter a plan title.');return}
+ const pl={key:'cust_'+Date.now().toString(36),title,who:f.who.value.trim()||'Custom clinic plan',ex:p.plan.exercises.map(e=>[e.name,e.sets,e.reps,e.freq]),prec:p.plan.precautions||''};
+ if(!USER.customLists)USER.customLists={};
+ if(!Array.isArray(USER.customLists.customPlans))USER.customLists.customPlans=[];
+ USER.customLists.customPlans.push(pl);
+ syncCustomData(USER.customLists);
+ await withBusy(async()=>{
+  if(!isDemo())await API.saveClinicCustomLists(USER.clinicId,USER.customLists);
+  toast('Saved “'+title+'” to your suggested starting plans');
+ });
+}
+
 async function addCustomListItem(el){
  const kind=el.dataset.kind,region=el.dataset.region,p=getP(el.dataset.p);
  const inpId=kind==='cause'?'#cust-cause':kind==='test'?'#cust-test':kind==='intervention'?'#cust-int':'#cust-mod';
@@ -1153,7 +1208,7 @@ const ACT={
  async logout(){
   const wasDemo=isDemo();
   if(!wasDemo&&API.isConfigured()){try{await API.signOut()}catch(_){}}
-  USER=null;DATA=null;DRAFT=null;DRAFT_FOR=null;
+  USER=null;DATA=null;DRAFT=null;DRAFT_FOR=null;syncCustomData(null);
   navigate('home');toast(wasDemo?'Exited demo':'Logged out');
  }
 };
@@ -1193,6 +1248,8 @@ document.addEventListener('submit',e=>{
  else if(k==='addgoal')addGoalForm(f);
  else if(k==='addimaging')addImagingForm(f);
  else if(k==='addcfield')addCustomFieldForm(f);
+ else if(k==='addcustomex')addCustomExerciseForm(f);
+ else if(k==='savecustomplan')saveCustomPlanForm(f);
  else if(k==='payment')doSubmitPayment(f);
 });
 
