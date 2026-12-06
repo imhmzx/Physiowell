@@ -411,7 +411,7 @@ create table if not exists public.payment_requests (
   id uuid primary key default gen_random_uuid(),
   clinic_id uuid not null references public.clinics(id) on delete cascade,
   user_id uuid references auth.users(id) on delete set null,
-  amount_pkr integer not null default 2000,
+  amount_pkr integer not null default 1000,
   method text not null,
   transaction_ref text not null,
   receipt_path text not null,

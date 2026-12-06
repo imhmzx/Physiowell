@@ -10,7 +10,7 @@
     SUPABASE_PUBLISHABLE_KEY: "sb_publishable_YG6nT0ert1L5YqNqrBFMLQ_sDW6u2DU",
     SUPPORT_WHATSAPP: "923000000000", // Replace with your WhatsApp number (923xxxxxxxxx)
     PAYMENT_DETAILS: {
-      amountPKR: 2000,
+      amountPKR: 1000,
       accountTitle: "Physiowell",
       easypaisa: "0345-0000000",
       nayapay: "0300-0000000"
